@@ -40,7 +40,8 @@
         {
           "defaultChannel": "lessons"
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "scheme": "markwise",
     "experiments": {

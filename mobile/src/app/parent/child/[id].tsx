@@ -12,7 +12,7 @@ import { useApi } from "@/lib/use-api";
 // the full progress, transcripts, reports and settings.
 export default function ChildDashboard() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { me } = useSession();
+  const { me, refresh } = useSession();
   const progress = useApi<Progress>(`/api/v1/learners/${id}/progress`);
   const lessons = useApi<{ lessons: LessonSummary[] }>(`/api/v1/learners/${id}/lessons`);
   const [pin, setPin] = useState("");
@@ -61,6 +61,27 @@ export default function ChildDashboard() {
       ],
     );
 
+  const remove = () =>
+    Alert.alert(
+      `Delete ${child.first_name}'s data?`,
+      `This deletes ${child.first_name}'s login, lessons, transcripts, scores and reports straight away. It can't be undone.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () =>
+            void api(`/api/v1/learners/${id}`, { method: "DELETE", json: { confirm: "DELETE" } }).then(
+              async () => {
+                await refresh();
+                router.replace("/parent");
+              },
+              (e) => setMsg({ tone: "error", text: errorText(e) }),
+            ),
+        },
+      ],
+    );
+
   return (
     <Screen title={child.first_name}>
       {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
@@ -89,6 +110,7 @@ export default function ChildDashboard() {
         <Button label="Save PIN" variant="secondary" disabled={pin.length !== 6} onPress={() => void savePin()} />
       </Card>
       <Button label="Reset learning profile" variant="danger" onPress={reset} />
+      <Button label={`Delete ${child.first_name}'s data`} variant="danger" onPress={remove} />
     </Screen>
   );
 }

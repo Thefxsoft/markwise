@@ -139,6 +139,9 @@ The apps are the main product. They sign in with Supabase auth and call `/api/v1
 | `GET /api/v1/billing` | parent, adult | plan, trial, renewal, seats and voice hours left |
 | `POST /api/v1/billing/sync` | parent, adult | re-read purchases from RevenueCat straight after buying or restoring |
 | `POST /api/revenuecat/webhook` | RevenueCat (shared secret) | purchase, renewal, cancellation, refund and billing events |
+| `GET /api/v1/privacy/export` | parent, adult | export my data, as one JSON file |
+| `DELETE /api/v1/learners/{id}` | parent | `{ confirm: "DELETE" }`: delete one child and all their data |
+| `DELETE /api/v1/account` | parent, adult | `{ confirm: "DELETE" }`: delete the account, every learner and all data |
 
 Errors come back as `{ "error": "<message to show>" }` with a 4xx or 5xx status.
 
@@ -207,6 +210,14 @@ On Google Play, subscriptions use one base plan each; `product:base-plan` ids ar
 **Children** never see prices or the store; only parents and adults reach the plan screen. Cancelling happens in the App Store or Google Play, and the app's "Manage or cancel" button opens the right page.
 
 Settings: `REVENUECAT_SECRET_KEY`, `REVENUECAT_WEBHOOK_AUTH`, `EXAM_SEASON_END`, and in the app `EXPO_PUBLIC_REVENUECAT_IOS_KEY` and `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`. Set `BILLING_ENFORCED=false` to try lessons before the stores are set up. Purchases need a development or store build, not Expo Go.
+
+## Privacy tools (step 10)
+
+- **Transcripts:** parents read every lesson of their own child in the app (step 7). They're text only, because audio is never stored.
+- **Export:** "Export my data" in the app's Privacy screen builds one JSON file (`src/lib/services/privacy.ts`) and opens the share sheet. The file is removed from the phone's cache afterwards. It covers the account, consents, plan, and for each learner: course, schedule, lessons with full transcripts, topic scores, learning profile, answers and weekly reports. **Left out:** PIN hashes, AI replay data, moderation results and safeguarding flags, because a concern may be about home. Requests for those go through the safeguarding lead.
+- **Delete:** a parent can delete one child, or anyone can delete the whole account, with a typed `DELETE`. Logins, lessons, transcripts, scores, reports, plan rows and the RevenueCat customer are removed straight away. The store subscription itself has to be cancelled in the App Store or Google Play, and the app says so.
+- **Retention:** the scheduler deletes accounts 12 months after their subscription ended, or 12 months after sign-up if they never subscribed.
+- **Safeguarding records** are kept when data is deleted, with the learner and lesson links removed. Other flags are deleted with the learner. This is for the solicitor and safeguarding adviser to confirm.
 
 ## Tests
 
