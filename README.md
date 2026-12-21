@@ -127,8 +127,25 @@ The apps are the main product. They sign in with Supabase auth and call `/api/v1
 | `POST /api/v1/lessons/{id}/voice` | learner | spoken turn: raw 16-bit mono PCM (`X-Sample-Rate` if not 16 kHz); WAV or Opus also accepted |
 | `POST /api/v1/lessons/{id}/speak` | learner | the latest tutor turn as MP3 |
 | `POST /api/v1/lessons/{id}/end`, `/confidence`, `/report` | learner (report: parent too) | end, rate confidence 1 to 5, report a mistake |
+| `GET`, `PUT /api/v1/learners/{id}/schedule` | parent, adult (GET: learner too) | weekly lesson times and booked lessons |
+| `POST /api/v1/lessons/{id}/move` | parent, adult | move a missed lesson once, within the week |
+| `POST`, `DELETE /api/v1/push-tokens` | anyone signed in | register or forget this phone for reminders |
 
 Errors come back as `{ "error": "<message to show>" }` with a 4xx or 5xx status.
+
+## Scheduling and reminders (step 6)
+
+- **Weekly schedule** (`schedules`): set by the parent (or the adult learner) in the app. The default is three lessons a week at the stage's lesson length, UK time, between 6am and 10pm.
+- **Scheduler** (`src/lib/scheduling/`, `GET /api/cron/tick` with `Authorization: Bearer $CRON_SECRET`, every minute from `vercel.json`):
+  - books the next 7 days of lessons
+  - sends a push reminder 10 minutes before (to the parent too for primary, where a parent starts each session)
+  - tells the parent if their child hasn't joined after 5 minutes
+  - marks lessons nobody joined as missed
+
+  Each part is safe to run twice. Vercel's every-minute crons need a Pro plan; any scheduler that can send the secret works.
+- **Starting a booked lesson**: from 15 minutes before its start until its end, "Start a lesson" uses the booking. At other times it's an extra lesson.
+- **Moving a missed lesson**: once, to a later time in the same week (Monday to Sunday), enforced in the database.
+- **Push notifications**: the app registers its Expo push token (`push_tokens`); messages go through Expo's push service and carry no learning data. Text messages to parents (Twilio) aren't built yet.
 
 ## Tests
 

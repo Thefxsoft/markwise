@@ -16,6 +16,8 @@ const DEFAULT_TUTOR_NAME = "Your tutor";
 const DEFAULT_ADULT_MINUTES = 30;
 // How long past the planned end a lesson may run before it is closed.
 const OVERRUN_MINUTES = 10;
+// A booked lesson can be joined this early.
+const EARLY_JOIN_MINUTES = 15;
 
 export class LessonError extends Error {}
 
@@ -87,21 +89,38 @@ export async function startTextLesson(userId: string, llm: TutorLLM = getTutorLL
   const topicIds = plan.map((p) => p.topicId);
   if (!topicIds.length) throw new LessonError("Lessons for your course aren't ready yet. Check back soon.");
 
-  const { data: lesson, error } = await admin
+  // Use the booked lesson if one is due (from 15 minutes before its start
+  // until its end); otherwise this is an extra lesson.
+  const now = new Date();
+  const { data: booked } = await admin
     .from("lessons")
-    .insert({
-      learner_id: learner.id,
-      enrolment_id: enrolment.id,
-      stage_code: learner.stage_code,
-      mode: "text",
-      status: "in_progress",
-      started_at: new Date().toISOString(),
-      planned_topic_ids: topicIds,
-      plan,
-      model: llm.model,
-    })
-    .select("id")
-    .single();
+    .select("id, scheduled_for, duration_minutes")
+    .eq("learner_id", learner.id)
+    .eq("status", "scheduled")
+    .lte("scheduled_for", new Date(now.getTime() + EARLY_JOIN_MINUTES * 60_000).toISOString())
+    .gte("scheduled_for", new Date(now.getTime() - 90 * 60_000).toISOString())
+    .order("scheduled_for")
+    .limit(1)
+    .maybeSingle();
+  const dueBooking =
+    booked && new Date(booked.scheduled_for).getTime() + (booked.duration_minutes ?? 25) * 60_000 > now.getTime() ? booked : null;
+
+  const fields = {
+    enrolment_id: enrolment.id,
+    mode: "text",
+    status: "in_progress",
+    started_at: now.toISOString(),
+    planned_topic_ids: topicIds,
+    plan,
+    model: llm.model,
+  };
+  const { data: lesson, error } = dueBooking
+    ? await admin.from("lessons").update(fields).eq("id", dueBooking.id).eq("status", "scheduled").select("id").single()
+    : await admin
+        .from("lessons")
+        .insert({ ...fields, learner_id: learner.id, stage_code: learner.stage_code })
+        .select("id")
+        .single();
   if (error || !lesson) throw new LessonError("Couldn't start the lesson. Please try again.");
 
   await takeTurn(userId, lesson.id, OPEN_LESSON, { opening: true, llm });

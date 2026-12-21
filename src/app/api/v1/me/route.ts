@@ -25,6 +25,14 @@ export const GET = route("any", async ({ supabase, user, role }) => {
         .single(),
       supabase.from("lessons").select("id").eq("status", "in_progress").maybeSingle(),
     ]);
+    const { data: next } = await supabase
+      .from("lessons")
+      .select("id, scheduled_for, duration_minutes")
+      .eq("status", "scheduled")
+      .gt("scheduled_for", new Date(Date.now() - 30 * 60_000).toISOString())
+      .order("scheduled_for")
+      .limit(1)
+      .maybeSingle();
     const enrolments = ((me?.enrolments ?? []) as unknown as {
       id: string;
       is_active: boolean;
@@ -58,6 +66,9 @@ export const GET = route("any", async ({ supabase, user, role }) => {
       needsTutor: !me?.tutor_character,
       needsQuiz: enrolments.filter((e) => e.active).some((e) => !e.quizDone),
       openLessonId: open?.id ?? null,
+      nextLesson: next ? { id: next.id, startsAt: next.scheduled_for, minutes: next.duration_minutes } : null,
+      // Adults manage their own schedule.
+      canEditSchedule: role === "adult",
     };
   }
 

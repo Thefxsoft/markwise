@@ -1,6 +1,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { api } from "./api";
+import { forgetThisPhone, listenForTaps, registerForReminders } from "./notifications";
 import { supabase } from "./supabase";
 import type { Me } from "./types";
 
@@ -29,8 +30,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return;
     }
     try {
-      setMe(await api<Me>("/api/v1/me"));
+      const next = await api<Me>("/api/v1/me");
+      setMe(next);
       setMeError(null);
+      if (next.role !== "none" && next.role !== "admin") registerForReminders().catch(() => undefined);
     } catch (e) {
       setMeError(e instanceof Error ? e.message : "Couldn't load your account.");
     }
@@ -54,7 +57,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [refresh]);
 
+  useEffect(() => listenForTaps(), []);
+
   const signOut = useCallback(async () => {
+    await forgetThisPhone();
     await supabase.auth.signOut();
     setMe(null);
   }, []);

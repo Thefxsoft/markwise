@@ -22,6 +22,11 @@ export default function ParentHome() {
           <P muted>
             Year {c.year_group} · signs in as {c.username}
           </P>
+          <Button
+            label="Lesson schedule"
+            variant="secondary"
+            onPress={() => router.push({ pathname: "/parent/schedule/[id]", params: { id: c.id } })}
+          />
         </Card>
       ))}
       {me.children.length < 4 ? <Button label="Add a child" onPress={() => router.push("/parent/add-child")} /> : null}
