@@ -13,6 +13,7 @@ export default function Welcome() {
           label="A Tutaira AI tutor character"
         />
       </View>
+      <P bold style={{ textAlign: "center", fontSize: 20 }}>Your AI Tutor</P>
       <P>Spoken lessons with an AI tutor that follows your exam board, leads every lesson and reports progress each week.</P>
       <Button label="I'm a parent or an adult learner" onPress={() => router.push("/sign-in")} />
       <Button label="I'm a student with a username and PIN" variant="secondary" onPress={() => router.push("/child-login")} />
