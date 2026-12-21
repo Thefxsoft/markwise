@@ -160,6 +160,27 @@ Errors come back as `{ "error": "<message to show>" }` with a 4xx or 5xx status.
 - Before and after scores come from `question_attempts.score_after`, the topic score straight after each answer.
 - In the app, a parent opens each child's dashboard for this week's lessons, progress by topic, lesson history with full transcripts, the reports archive, a new PIN and a profile reset. Adults get the same from their home screen; children see their own progress.
 
+## Moderation, safeguarding and review queues (step 8)
+
+Every lesson turn passes two safety layers:
+
+1. **Keyword rules** (`src/lib/tutor/safeguarding.ts`) on each learner message.
+2. **A moderation model** (`src/lib/moderation/`) on each learner message before the tutor sees it, and on each tutor reply before it is shown or spoken. It runs behind one interface; `MODERATION_PROVIDER` and `MODERATION_MODEL` pick it. The default is Claude Opus 5.5 at low effort. A cheaper model can be set once it passes the same examples.
+
+| Verdict | Learner message | Tutor reply |
+| --- | --- | --- |
+| safeguarding | lesson stops, script and helplines shown, flag raised | treated as unsafe |
+| unsafe | saved for the parent, never sent to the tutor; a fixed redirect is shown | replaced with a safe line; the original is kept for admins and a teacher-review flag is raised |
+| moderation unavailable | the turn fails and the learner is asked to try again (fails closed) | same |
+
+The moderation result is stored per turn in `lesson_turns.moderation`, which parents can't read.
+
+**Flags.** Safeguarding flags are due within one working day, everything else within two (weekends skipped). The safeguarding lead (`SAFEGUARDING_EMAIL`) is emailed when a flag is raised and again if it goes overdue. These emails carry only a link, never what was said. Closing a flag needs a note, and the reviewer and time are recorded.
+
+**Parents** are never emailed automatically about a safeguarding flag. The reviewer closes the review, records whether the concern may involve home, and only then can choose to email the parent. The email doesn't say what the child said.
+
+Admin pages: `/admin/flags` (three queues, with overdue flags highlighted) and `/admin/flags/[id]` (full transcript with moderation marks, notes, status, email the parent).
+
 ## Tests
 
 `npm test` runs the unit tests (maths, mastery, safeguarding rules, prompt, Claude adapter with a fake client).

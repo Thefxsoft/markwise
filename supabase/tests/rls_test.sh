@@ -157,6 +157,14 @@ bad "other parent cannot flag"          authenticated $P2 "insert into public.fl
 eq  "child cannot read flags" 0         authenticated $C1 "select count(*) from public.flags"
 eq  "admin reads flags" 1               authenticated $ADM "select count(*) from public.flags"
 
+# --- review queues (step 8) --------------------------------------------------
+eq  "mistake flag due in 2 working days" t service_role - "select due_at > created_at + interval '1 day' and extract(isodow from due_at at time zone 'Europe/London') < 6 from public.flags where kind='mistake'"
+eq  "working days skip the weekend" "2030-01-07 09:00:00+00" service_role - "select public.add_working_days('2030-01-04 09:00+00', 1)"
+eq  "safeguarding due next working day" "2030-01-07 10:00:00+00" service_role - "insert into public.flags (kind, learner_id, raised_by, created_at) values ('safeguarding', '$L1', 'moderation', '2030-01-05 10:00+00') returning due_at"
+bad "flag cannot close without a note"  authenticated $ADM "update public.flags set status='resolved' where kind='mistake'"
+eq  "closing stamps the review" t       authenticated $ADM "update public.flags set status='resolved', notes='Fixed the solution' where kind='mistake' returning reviewed_at is not null and reviewer_id='$ADM'"
+eq  "parent cannot close a flag" 0      authenticated $P1 "with u as (update public.flags set status='dismissed', notes='x' where kind='safeguarding' returning 1) select count(*) from u"
+
 # --- scheduling (step 6) -----------------------------------------------------
 ok  "child registers a phone"           authenticated $C1 "insert into public.push_tokens (user_id, token, platform) values ('$C1', 'ExponentPushToken[c1]', 'ios')"
 bad "cannot register a phone for others" authenticated $C1 "insert into public.push_tokens (user_id, token, platform) values ('$P1', 'ExponentPushToken[x]', 'ios')"

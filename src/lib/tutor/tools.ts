@@ -1,4 +1,5 @@
 import "server-only";
+import { alertSafeguardingLead } from "@/lib/safety/notify";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { calculate, checkAnswer } from "./maths";
 import { recordAttempt } from "@/lib/learning/server";
@@ -273,12 +274,15 @@ export async function raiseSafeguardingFlag(
   ctx: Pick<LessonContext, "lessonId" | "learnerId">,
   reason: string,
 ) {
-  await admin.from("flags").insert({
+  const { data } = await admin.from("flags").insert({
     kind: "safeguarding",
     raised_by: reason.startsWith("Tutor:") ? "tutor" : "moderation",
     learner_id: ctx.learnerId,
     lesson_id: ctx.lessonId,
     reason: reason.slice(0, 1000),
     notify_parent: false,
-  });
+  }).select("id").single();
+  // Alert the safeguarding lead straight away. A failed email must not stop the
+  // lesson from closing safely; the overdue check emails again later.
+  if (data) await alertSafeguardingLead(data.id).catch((e) => console.error("safeguarding alert failed", e));
 }
