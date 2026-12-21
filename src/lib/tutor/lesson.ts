@@ -1,0 +1,325 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getTutorLLM } from "./llm";
+import type { TutorLLM } from "./llm/types";
+import { costPence } from "./pricing";
+import { buildSystemPrompt, turnNote } from "./prompt";
+import { mentionsHarm, safeguardingScript, type Helpline } from "./safeguarding";
+import { createToolRunner, raiseSafeguardingFlag, TOOL_SPECS } from "./tools";
+
+export const MAX_MESSAGE_LENGTH = 1000;
+const TOPICS_PER_LESSON = 2;
+const OPEN_LESSON = "(The learner has joined. Open the lesson: greet them briefly by first name and start the recap.)";
+const DEFAULT_TUTOR_NAME = "Your tutor";
+const DEFAULT_ADULT_MINUTES = 30;
+// How long past the planned end a lesson may run before it is closed.
+const OVERRUN_MINUTES = 10;
+
+export class LessonError extends Error {}
+
+export type TurnResult = {
+  tutorText: string;
+  ended: boolean;
+  safeguarding?: { helplines: Helpline[] };
+};
+
+type LearnerRow = {
+  id: string;
+  first_name: string;
+  year_group: number | null;
+  is_account_holder: boolean;
+  stage_code: string;
+  tutor_name: string | null;
+  lesson_minutes: number | null;
+};
+
+async function loadLearnerForUser(admin: SupabaseClient, userId: string): Promise<LearnerRow> {
+  const { data } = await admin
+    .from("learners")
+    .select("id, first_name, year_group, is_account_holder, stage_code, tutor_name, lesson_minutes")
+    .eq("auth_user_id", userId)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!data) throw new LessonError("Only a learner can take a lesson.");
+  return data;
+}
+
+// No lessons between 10pm and 6am, UK time.
+function isQuietHours(now = new Date()) {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Europe/London" }).format(now));
+  return hour >= 22 || hour < 6;
+}
+
+// Picks today's topics. A simple stand-in until the lesson planner (build step 5):
+// the live topics with the lowest mastery that aren't marked "not covered yet".
+async function pickTopics(admin: SupabaseClient, learnerId: string, courseId: string, tier: string | null) {
+  const [{ data: topics }, { data: mastery }] = await Promise.all([
+    admin.from("topics").select("id, tiers, sort_order").eq("course_id", courseId).eq("status", "live").order("sort_order"),
+    admin.from("mastery").select("topic_id, score, not_covered_yet").eq("learner_id", learnerId),
+  ]);
+  const byTopic = new Map((mastery ?? []).map((m) => [m.topic_id, m]));
+  return (topics ?? [])
+    .filter((t) => !tier || t.tiers.length === 0 || t.tiers.includes(tier))
+    .filter((t) => !byTopic.get(t.id)?.not_covered_yet)
+    .map((t) => ({ id: t.id, score: byTopic.get(t.id)?.score ?? 0, order: t.sort_order }))
+    .sort((a, b) => a.score - b.score || a.order - b.order)
+    .slice(0, TOPICS_PER_LESSON)
+    .map((t) => t.id);
+}
+
+export async function startTextLesson(userId: string, llm: TutorLLM = getTutorLLM()) {
+  const admin = createAdminClient();
+  const learner = await loadLearnerForUser(admin, userId);
+  if (isQuietHours()) throw new LessonError("Lessons run between 6am and 10pm. See you in the morning!");
+
+  const { data: open } = await admin
+    .from("lessons")
+    .select("id")
+    .eq("learner_id", learner.id)
+    .eq("status", "in_progress")
+    .maybeSingle();
+  if (open) return { lessonId: open.id as string, resumed: true };
+
+  const { data: enrolment } = await admin
+    .from("enrolments")
+    .select("id, course_id, tier")
+    .eq("learner_id", learner.id)
+    .eq("is_active", true)
+    .order("created_at")
+    .limit(1)
+    .maybeSingle();
+  if (!enrolment) throw new LessonError("You're not enrolled on a course yet.");
+
+  const topicIds = await pickTopics(admin, learner.id, enrolment.course_id, enrolment.tier);
+  if (!topicIds.length) throw new LessonError("Lessons for your course aren't ready yet. Check back soon.");
+
+  const { data: lesson, error } = await admin
+    .from("lessons")
+    .insert({
+      learner_id: learner.id,
+      enrolment_id: enrolment.id,
+      stage_code: learner.stage_code,
+      mode: "text",
+      status: "in_progress",
+      started_at: new Date().toISOString(),
+      planned_topic_ids: topicIds,
+      model: llm.model,
+    })
+    .select("id")
+    .single();
+  if (error || !lesson) throw new LessonError("Couldn't start the lesson. Please try again.");
+
+  await takeTurn(userId, lesson.id, OPEN_LESSON, { opening: true, llm });
+  return { lessonId: lesson.id as string, resumed: false };
+}
+
+export async function takeTurn(
+  userId: string,
+  lessonId: string,
+  learnerText: string,
+  opts: { opening?: boolean; llm?: TutorLLM } = {},
+): Promise<TurnResult> {
+  const admin = createAdminClient();
+  const learner = await loadLearnerForUser(admin, userId);
+  const text = learnerText.trim();
+  if (!text) throw new LessonError("Type a message first.");
+  if (text.length > MAX_MESSAGE_LENGTH) throw new LessonError("That message is too long. Keep it under 1,000 characters.");
+
+  const { data: lesson } = await admin
+    .from("lessons")
+    .select("id, learner_id, enrolment_id, stage_code, status, started_at, planned_topic_ids, used_question_ids, input_tokens, output_tokens, cost_pence")
+    .eq("id", lessonId)
+    .maybeSingle();
+  if (!lesson || lesson.learner_id !== learner.id) throw new LessonError("Lesson not found.");
+  if (lesson.status !== "in_progress") throw new LessonError("This lesson has finished.");
+
+  const { data: stage } = await admin
+    .from("stages")
+    .select("name, lesson_minutes, max_turn_seconds, tutor_style")
+    .eq("code", learner.stage_code)
+    .single();
+  const lessonMinutes = stage?.lesson_minutes ?? learner.lesson_minutes ?? DEFAULT_ADULT_MINUTES;
+  const minutesElapsed = Math.floor((Date.now() - new Date(lesson.started_at).getTime()) / 60_000);
+  if (minutesElapsed > lessonMinutes + OVERRUN_MINUTES) {
+    await admin.from("lessons").update({ status: "completed", ended_at: new Date().toISOString() }).eq("id", lesson.id);
+    throw new LessonError("This lesson has run out of time.");
+  }
+
+  const { data: turns } = await admin
+    .from("lesson_turns")
+    .select("seq, speaker, text, provider_state")
+    .eq("lesson_id", lesson.id)
+    .order("seq");
+  let seq = turns?.length ? turns[turns.length - 1].seq : 0;
+
+  const saveLearnerTurn = (moderation: Record<string, unknown> = {}) =>
+    admin.from("lesson_turns").insert({
+      lesson_id: lesson.id,
+      seq: ++seq,
+      speaker: opts.opening ? "system" : "learner",
+      text,
+      moderation,
+    });
+
+  // Safety layer 1: fixed rules, before the model sees the message.
+  if (!opts.opening && mentionsHarm(text)) {
+    await saveLearnerTurn({ safeguarding_rule: true });
+    return stopForSafeguarding(admin, lesson.id, learner, "Keyword rule matched a learner message", seq);
+  }
+
+  const llm = opts.llm ?? getTutorLLM();
+  const system = await buildPromptForLesson(admin, learner, lesson, stage, lessonMinutes);
+  const runTool = createToolRunner(admin, {
+    lessonId: lesson.id,
+    learnerId: learner.id,
+    topicIds: lesson.planned_topic_ids,
+    tier: await enrolmentTier(admin, lesson.enrolment_id),
+    usedQuestionIds: [...lesson.used_question_ids],
+  });
+
+  const response = await llm.takeTurn({
+    system,
+    priorState: (turns ?? []).filter((t) => t.provider_state).map((t) => t.provider_state as { provider: string; data: unknown }),
+    transcript: (turns ?? []).map((t) => ({ speaker: t.speaker, text: t.text })),
+    learnerText: text,
+    turnNote: turnNote(minutesElapsed, lessonMinutes),
+    tools: TOOL_SPECS,
+    runTool,
+  });
+
+  await saveLearnerTurn();
+  const ended = response.stoppedBy === "end_lesson";
+  let tutorText = response.text;
+  if (response.refused || !tutorText) {
+    tutorText = "Sorry, I can't help with that one. Let's get back to today's topic.";
+  }
+  await admin.from("lesson_turns").insert({
+    lesson_id: lesson.id,
+    seq: ++seq,
+    speaker: "tutor",
+    text: tutorText,
+    tool_calls: response.toolCalls,
+    provider_state: response.state,
+  });
+
+  const cost = costPence(response.model, response.usage);
+  const totals = {
+    input_tokens: lesson.input_tokens + response.usage.inputTokens + response.usage.cacheReadTokens + response.usage.cacheWriteTokens,
+    output_tokens: lesson.output_tokens + response.usage.outputTokens,
+    cost_pence: Number(lesson.cost_pence) + cost,
+  };
+
+  if (response.stoppedBy === "safeguarding") {
+    await admin.from("lessons").update(totals).eq("id", lesson.id);
+    return stopForSafeguarding(admin, lesson.id, learner, null, seq);
+  }
+
+  await admin
+    .from("lessons")
+    .update({
+      ...totals,
+      ...(ended ? { status: "completed", ended_at: new Date().toISOString(), summary: summaryFrom(response.toolCalls) ?? tutorText } : {}),
+    })
+    .eq("id", lesson.id);
+
+  return { tutorText, ended };
+}
+
+async function enrolmentTier(admin: SupabaseClient, enrolmentId: string | null) {
+  if (!enrolmentId) return null;
+  const { data } = await admin.from("enrolments").select("tier").eq("id", enrolmentId).maybeSingle();
+  return (data?.tier as string | null) ?? null;
+}
+
+function summaryFrom(calls: { name: string; input: unknown }[]) {
+  const end = calls.find((c) => c.name === "end_lesson");
+  const s = (end?.input as { summary?: unknown } | undefined)?.summary;
+  return typeof s === "string" && s.trim() ? s.trim() : null;
+}
+
+async function stopForSafeguarding(
+  admin: SupabaseClient,
+  lessonId: string,
+  learner: LearnerRow,
+  reason: string | null,
+  seq: number,
+): Promise<TurnResult> {
+  const { text, helplines } = safeguardingScript(learner.is_account_holder);
+  if (reason) await raiseSafeguardingFlag(admin, { lessonId, learnerId: learner.id }, reason);
+  await admin.from("lesson_turns").insert({ lesson_id: lessonId, seq: seq + 1, speaker: "system", text });
+  await admin.from("lessons").update({ status: "stopped", ended_at: new Date().toISOString() }).eq("id", lessonId);
+  return { tutorText: text, ended: true, safeguarding: { helplines } };
+}
+
+async function buildPromptForLesson(
+  admin: SupabaseClient,
+  learner: LearnerRow,
+  lesson: { id: string; enrolment_id: string | null; planned_topic_ids: string[] },
+  stage: { name: string; max_turn_seconds: number; tutor_style: string } | null,
+  lessonMinutes: number,
+) {
+  const [{ data: enrolment }, { data: topics }, { data: prereqs }, { data: mastery }, { data: last }, { data: profile }] =
+    await Promise.all([
+      admin
+        .from("enrolments")
+        .select("tier, target_grade, goal, courses(subjects(name), exam_boards(name))")
+        .eq("id", lesson.enrolment_id ?? "")
+        .maybeSingle(),
+      admin.from("topics").select("id, spec_ref, title").in("id", lesson.planned_topic_ids),
+      admin.from("topic_prerequisites").select("topic_id, topics!topic_prerequisites_prerequisite_id_fkey(title)").in("topic_id", lesson.planned_topic_ids),
+      admin.from("mastery").select("topic_id, score, recurring_mistake_ids").eq("learner_id", learner.id),
+      admin
+        .from("lessons")
+        .select("summary")
+        .eq("learner_id", learner.id)
+        .eq("status", "completed")
+        .neq("id", lesson.id)
+        .order("ended_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      admin.from("learner_profiles").select("explanation_style").eq("learner_id", learner.id).maybeSingle(),
+    ]);
+
+  const course = (enrolment?.courses ?? null) as unknown as { subjects: { name: string } | null; exam_boards: { name: string } | null } | null;
+  const masteryBy = new Map((mastery ?? []).map((m) => [m.topic_id, m]));
+  const mistakeIds = (mastery ?? []).flatMap((m) => m.recurring_mistake_ids ?? []).slice(0, 3);
+  const { data: mistakes } = mistakeIds.length
+    ? await admin.from("content_items").select("title, body").in("id", mistakeIds)
+    : { data: [] };
+
+  const ordered = lesson.planned_topic_ids
+    .map((id) => (topics ?? []).find((t) => t.id === id))
+    .filter((t): t is { id: string; spec_ref: string; title: string } => Boolean(t));
+
+  return buildSystemPrompt({
+    tutorName: learner.tutor_name || DEFAULT_TUTOR_NAME,
+    firstName: learner.first_name,
+    isAdult: learner.is_account_holder,
+    yearGroup: learner.year_group,
+    subject: course?.subjects?.name ?? "your subject",
+    examBoard: course?.exam_boards?.name ?? null,
+    tier: (enrolment?.tier as string | null) ?? null,
+    targetGrade: (enrolment?.target_grade as string | null) ?? null,
+    goal: (enrolment?.goal as string | null) ?? null,
+    stageName: stage?.name ?? learner.stage_code,
+    tutorStyle: stage?.tutor_style ?? "",
+    maxTurnSeconds: stage?.max_turn_seconds ?? 30,
+    lessonMinutes,
+    plan: ordered.map((t) => ({
+      topicId: t.id,
+      specRef: t.spec_ref,
+      title: t.title,
+      mastery: masteryBy.get(t.id)?.score ?? null,
+      prerequisites: (prereqs ?? [])
+        .filter((p) => p.topic_id === t.id)
+        .map((p) => (p.topics as unknown as { title: string } | null)?.title ?? "")
+        .filter(Boolean),
+    })),
+    profile: {
+      lastSummary: (last?.summary as string | null) ?? null,
+      recurringMistakes: (mistakes ?? []).map((m) => m.title || m.body.slice(0, 80)),
+      explanationStyle: (profile?.explanation_style as string | null) ?? null,
+    },
+  });
+}
