@@ -41,7 +41,7 @@ eq  "parent consents recorded"  4        authenticated $P1 "select count(*) from
 eq  "adult gets own learner row" "adult 1" authenticated $A1 "select stage_code || ' ' || is_account_holder::int from public.learners"
 eq  "roles" "parent"                     authenticated $P1 "select public.my_role()"
 eq  "admin role" "admin"                 authenticated $ADM "select public.my_role()"
-bad "parent cannot set stripe id"       authenticated $P1 "update public.accounts set stripe_customer_id='cus_x' where id='$P1'"
+bad "parent cannot change account kind" authenticated $P1 "update public.accounts set kind='adult' where id='$P1'"
 eq  "parent sees only own account" 1     authenticated $P1 "select count(*) from public.accounts"
 
 # --- learners (server creates them with the service role) ---------------------
@@ -164,6 +164,19 @@ eq  "safeguarding due next working day" "2030-01-07 10:00:00+00" service_role - 
 bad "flag cannot close without a note"  authenticated $ADM "update public.flags set status='resolved' where kind='mistake'"
 eq  "closing stamps the review" t       authenticated $ADM "update public.flags set status='resolved', notes='Fixed the solution' where kind='mistake' returning reviewed_at is not null and reviewer_id='$ADM'"
 eq  "parent cannot close a flag" 0      authenticated $P1 "with u as (update public.flags set status='dismissed', notes='x' where kind='safeguarding' returning 1) select count(*) from u"
+
+# --- billing (step 9) ----------------------------------------------------------
+ok  "server records a subscription"     service_role - "insert into public.subscriptions (account_id, plan, billing_interval, status, store, voice_minutes_allowed) values ('$P1', 'standard', 'month', 'trialing', 'app_store', 480)"
+bad "one subscription row per account"  service_role - "insert into public.subscriptions (account_id, plan, billing_interval, status) values ('$P1', 'premium', 'month', 'active')"
+eq  "parent reads own subscription" 1   authenticated $P1 "select count(*) from public.subscriptions"
+eq  "other parent cannot" 0             authenticated $P2 "select count(*) from public.subscriptions"
+eq  "child cannot read billing" 0       authenticated $C1 "select count(*) from public.subscriptions"
+bad "parent cannot give themselves hours" authenticated $P1 "update public.subscriptions set voice_minutes_allowed=99999"
+bad "parent cannot add a top-up"        authenticated $P1 "insert into public.voice_topups (account_id, minutes, store_transaction_id, purchased_at) values ('$P1', 300, 't1', now())"
+ok  "server adds a top-up"              service_role - "insert into public.voice_topups (account_id, minutes, store_transaction_id, purchased_at) values ('$P1', 300, 't1', now())"
+bad "top-up counted once"               service_role - "insert into public.voice_topups (account_id, minutes, store_transaction_id, purchased_at) values ('$P1', 300, 't1', now())"
+eq  "voice used this month" 0           service_role - "select public.voice_seconds_this_month('$P1')"
+bad "clients cannot call usage function" authenticated $P1 "select public.voice_seconds_this_month('$P1')"
 
 # --- scheduling (step 6) -----------------------------------------------------
 ok  "child registers a phone"           authenticated $C1 "insert into public.push_tokens (user_id, token, platform) values ('$C1', 'ExponentPushToken[c1]', 'ios')"

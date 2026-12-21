@@ -19,7 +19,7 @@ export type Child = {
 };
 
 export type Me =
-  | { role: "parent"; name: string | null; children: Child[] }
+  | { role: "parent"; accountId: string; name: string | null; children: Child[]; billing: Billing }
   | {
       role: "student" | "adult";
       learner: {
@@ -33,6 +33,10 @@ export type Me =
       openLessonId: string | null;
       nextLesson: { id: string; startsAt: string; minutes: number | null } | null;
       canEditSchedule: boolean;
+      lessonsOn: boolean;
+      voiceMinutesLeft: number | null;
+      accountId?: string;
+      billing?: Billing;
     }
   | { role: "admin" | "none" };
 
@@ -90,4 +94,18 @@ export type WeeklyReport = {
   recurringMistakes: string[];
   nextWeek: { topics: string[]; lessonsBooked: number };
   tip: string;
+};
+
+export type Billing = {
+  enforced: boolean;
+  hasAccess: boolean;
+  plan: "standard" | "premium" | null;
+  interval: "month" | "year" | "exam_pass" | null;
+  status: "trialing" | "active" | "past_due" | "canceled" | "none";
+  store: "app_store" | "play_store" | "test" | null;
+  trialEndsAt: string | null;
+  periodEnd: string | null;
+  renews: boolean;
+  seats: number;
+  voice: { allowedMinutes: number; topupMinutes: number; usedMinutes: number; leftMinutes: number };
 };

@@ -1,4 +1,5 @@
 import { ApiError, route } from "@/lib/api/session";
+import { BillingError, requireVoiceMinutes } from "@/lib/billing/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { addVoiceSeconds } from "@/lib/tutor/lesson";
 import { getSpeech } from "@/lib/voice";
@@ -23,6 +24,12 @@ export const POST = route<RouteContext<"/api/v1/lessons/[id]/speak">>(["student"
     .limit(1)
     .maybeSingle();
   if (!last) throw new ApiError(404, "Nothing to say yet.");
+  try {
+    await requireVoiceMinutes(admin, voice.learnerId);
+  } catch (e) {
+    if (e instanceof BillingError) throw new ApiError(402, e.message);
+    throw e;
+  }
 
   try {
     const spoken = await getSpeech().speak(last.text, voice.voiceId, voice.rate);
