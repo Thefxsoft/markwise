@@ -43,7 +43,7 @@ export class GoogleSpeech implements SpeechProvider {
     const billed = response.totalBilledTime;
     const seconds =
       audio.format === "pcm16"
-        ? pcmSeconds(audio.data)
+        ? pcmSeconds(audio.data, audio.sampleRate)
         : billed
           ? Number(billed.seconds ?? 0) + (billed.nanos ?? 0) / 1e9
           : audio.data.length / 8000; // about 64 kbit/s

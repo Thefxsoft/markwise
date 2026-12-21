@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The iPhone and Android app has its own lint set-up.
+    "mobile/**",
   ]),
 ]);
 
