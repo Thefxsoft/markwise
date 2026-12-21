@@ -103,6 +103,10 @@ To try it: `npm run seed:sample -- <author admin id> <checker admin id>` loads a
 - **Learner profile** (`learner_profiles`): pace, hints per question and the explanation style that works, rebuilt from the last 60 answers whenever a lesson ends. Learning data only.
 - **Wrap-up**: the tutor's summary plus a 1 to 5 confidence check at the end of each lesson.
 
+## The iPhone and Android app
+
+The app lives in [`mobile/`](mobile/README.md) (Expo). The website is for information and for teachers' admin screens.
+
 ## API for the iPhone and Android apps
 
 The apps are the main product. They sign in with Supabase auth and call `/api/v1/*` with `Authorization: Bearer <access token>`, so row-level security applies just as it does on the website. AI and speech keys never leave the server. The website's forms and the API share the same server code (`src/lib/services/`, `src/lib/learning/`, `src/lib/tutor/`).
@@ -120,7 +124,7 @@ The apps are the main product. They sign in with Supabase auth and call `/api/v1
 | `POST /api/v1/lessons` | learner | start or resume a lesson |
 | `GET /api/v1/lessons/{id}` | learner, parent | lesson, transcript and wrap-up |
 | `POST /api/v1/lessons/{id}/messages` | learner | typed turn |
-| `POST /api/v1/lessons/{id}/voice` | learner | spoken turn: raw 16 kHz PCM (web), WAV (iPhone) or Opus in WebM/Ogg with `X-Sample-Rate` (Android) |
+| `POST /api/v1/lessons/{id}/voice` | learner | spoken turn: raw 16-bit mono PCM (`X-Sample-Rate` if not 16 kHz); WAV or Opus also accepted |
 | `POST /api/v1/lessons/{id}/speak` | learner | the latest tutor turn as MP3 |
 | `POST /api/v1/lessons/{id}/end`, `/confidence`, `/report` | learner (report: parent too) | end, rate confidence 1 to 5, report a mistake |
 

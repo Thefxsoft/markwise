@@ -8,9 +8,8 @@ export const MAX_RECORDING_SECONDS = 60;
 export type Transcript = { text: string; seconds: number };
 export type Speech = { audio: Buffer; mimeType: string; seconds: number };
 
-// What the learner's device sends. The website sends raw 16 kHz PCM; the apps
-// send what the phone records natively: WAV on iPhone, Opus in WebM or Ogg on
-// Android.
+// What the learner's device sends. The website and the apps send raw 16-bit
+// mono PCM; WAV and Opus (WebM or Ogg) are accepted too.
 export type AudioFormat = "pcm16" | "wav" | "webm_opus" | "ogg_opus";
 export type AudioInput = { format: AudioFormat; data: Buffer; sampleRate: number };
 
@@ -29,8 +28,8 @@ export interface SpeechProvider {
   speak(text: string, voiceId: string, speakingRate: number): Promise<Speech>;
 }
 
-export function pcmSeconds(pcm16: Buffer) {
-  return pcm16.length / 2 / SAMPLE_RATE;
+export function pcmSeconds(pcm16: Buffer, sampleRate = SAMPLE_RATE) {
+  return pcm16.length / 2 / sampleRate;
 }
 
 // Speech takes roughly 2.5 words a second at a calm pace.

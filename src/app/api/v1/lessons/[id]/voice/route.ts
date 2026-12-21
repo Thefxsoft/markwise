@@ -5,15 +5,16 @@ import { voiceForUser } from "@/lib/voice/tutor-voice";
 import { audioFormatFrom, MAX_RECORDING_SECONDS, SAMPLE_RATE, type AudioInput } from "@/lib/voice/types";
 
 const MIN_BYTES = 2000; // shorter is a mis-tap
-const MAX_BYTES = SAMPLE_RATE * 2 * MAX_RECORDING_SECONDS + 1024; // a minute of raw 16 kHz PCM
+const MAX_BYTES = 48_000 * 2 * MAX_RECORDING_SECONDS + 1024; // a minute of raw 48 kHz PCM, the largest we accept
 
 function wavSampleRate(data: Buffer) {
   return data.length > 28 && data.toString("ascii", 0, 4) === "RIFF" ? data.readUInt32LE(24) : null;
 }
 
 // One spoken turn: the learner's recording in, the tutor's reply out as text
-// (captions) and MP3. The website sends raw 16 kHz PCM; the apps send WAV
-// (iPhone) or Opus (Android), with X-Sample-Rate for Opus. The audio is
+// (captions) and MP3. The website and the apps send raw 16-bit mono PCM
+// (application/octet-stream, with X-Sample-Rate when it isn't 16 kHz); WAV and
+// Opus are accepted too. The audio is
 // transcribed and then dropped; only the text is kept.
 export const POST = route<RouteContext<"/api/v1/lessons/[id]/voice">>(["student", "adult"], async ({ user }, request, ctx) => {
   const { id } = await ctx.params;
@@ -27,11 +28,12 @@ export const POST = route<RouteContext<"/api/v1/lessons/[id]/voice">>(["student"
 
   const sampleRate =
     format === "pcm16"
-      ? SAMPLE_RATE
+      ? Number(request.headers.get("x-sample-rate") ?? SAMPLE_RATE)
       : format === "wav"
         ? wavSampleRate(data)
         : Number(request.headers.get("x-sample-rate") ?? 48000);
   if (!sampleRate || sampleRate < 8000 || sampleRate > 48000) throw new ApiError(400, "That recording format isn't supported.");
+  if (format === "pcm16" && data.length > sampleRate * 2 * MAX_RECORDING_SECONDS) throw new ApiError(413, "That recording is too long.");
 
   const voice = await voiceForUser(user.id);
   if (!voice) throw new ApiError(403, "Only a learner can take a lesson.");
