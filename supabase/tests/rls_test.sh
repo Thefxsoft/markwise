@@ -130,6 +130,18 @@ bad "no circular prerequisites"          authenticated $ADM "insert into public.
 eq  "completeness view counts live" "1"  authenticated $ADM "select questions from public.topic_completeness where topic_id=$TOPIC"
 eq  "child sees no content counts" "0"  authenticated $C1 "select coalesce(sum(questions),0) from public.topic_completeness"
 
+# --- learning data (step 5) ----------------------------------------------------
+ok  "server records a diagnostic" service_role - "insert into public.diagnostics (id, learner_id, enrolment_id, question_ids) select '99999999-9999-9999-9999-999999999999', '$L1', id, '{}' from public.enrolments where learner_id='$L1' limit 1"
+ok  "server records an attempt"  service_role - "insert into public.question_attempts (learner_id, topic_id, diagnostic_id, source, outcome) values ('$L1', $TOPIC, '99999999-9999-9999-9999-999999999999', 'diagnostic', 'incorrect')"
+eq  "child sees own attempts" 1         authenticated $C1 "select count(*) from public.question_attempts"
+eq  "parent sees child's attempts" 1    authenticated $P1 "select count(*) from public.question_attempts"
+eq  "other parent sees none" 0          authenticated $P2 "select count(*) from public.question_attempts"
+bad "child cannot write attempts"       authenticated $C1 "insert into public.question_attempts (learner_id, topic_id, source, outcome) values ('$L1', $TOPIC, 'lesson', 'correct_no_hints')"
+bad "child cannot fake diagnostic"      authenticated $C1 "update public.diagnostics set status='completed'"
+bad "child cannot see quiz questions"   authenticated $C1 "select question_ids from public.diagnostics"
+eq  "child sees own diagnostic" "in_progress" authenticated $C1 "select status from public.diagnostics"
+bad "unknown outcome rejected"          service_role - "insert into public.question_attempts (learner_id, topic_id, source, outcome) values ('$L1', $TOPIC, 'lesson', 'lucky')"
+
 # --- lessons, transcripts, flags ----------------------------------------------
 ok  "server writes lesson"  service_role - "insert into public.lessons (id, learner_id, stage_code, status) values ('77777777-7777-7777-7777-777777777777', '$L1', 'gcse', 'completed'); insert into public.lesson_turns (lesson_id, seq, speaker, text) values ('77777777-7777-7777-7777-777777777777', 1, 'tutor', 'Hello')"
 eq  "parent reads transcript" 1         authenticated $P1 "select count(*) from public.lesson_turns"

@@ -1,5 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { hasCompletedDiagnostic, planForLearner, refreshProfile } from "@/lib/learning/server";
+import type { PlannedTopic } from "@/lib/learning/planner";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getTutorLLM } from "./llm";
 import type { TutorLLM } from "./llm/types";
@@ -9,7 +11,6 @@ import { mentionsHarm, safeguardingScript, type Helpline } from "./safeguarding"
 import { createToolRunner, raiseSafeguardingFlag, TOOL_SPECS } from "./tools";
 
 export const MAX_MESSAGE_LENGTH = 1000;
-const TOPICS_PER_LESSON = 2;
 const OPEN_LESSON = "(The learner has joined. Open the lesson: greet them briefly by first name and start the recap.)";
 const DEFAULT_TUTOR_NAME = "Your tutor";
 const DEFAULT_ADULT_MINUTES = 30;
@@ -51,21 +52,9 @@ function isQuietHours(now = new Date()) {
   return hour >= 22 || hour < 6;
 }
 
-// Picks today's topics. A simple stand-in until the lesson planner (build step 5):
-// the live topics with the lowest mastery that aren't marked "not covered yet".
-async function pickTopics(admin: SupabaseClient, learnerId: string, courseId: string, tier: string | null) {
-  const [{ data: topics }, { data: mastery }] = await Promise.all([
-    admin.from("topics").select("id, tiers, sort_order").eq("course_id", courseId).eq("status", "live").order("sort_order"),
-    admin.from("mastery").select("topic_id, score, not_covered_yet").eq("learner_id", learnerId),
-  ]);
-  const byTopic = new Map((mastery ?? []).map((m) => [m.topic_id, m]));
-  return (topics ?? [])
-    .filter((t) => !tier || t.tiers.length === 0 || t.tiers.includes(tier))
-    .filter((t) => !byTopic.get(t.id)?.not_covered_yet)
-    .map((t) => ({ id: t.id, score: byTopic.get(t.id)?.score ?? 0, order: t.sort_order }))
-    .sort((a, b) => a.score - b.score || a.order - b.order)
-    .slice(0, TOPICS_PER_LESSON)
-    .map((t) => t.id);
+async function lessonMinutesFor(admin: SupabaseClient, learner: LearnerRow) {
+  const { data: stage } = await admin.from("stages").select("lesson_minutes").eq("code", learner.stage_code).maybeSingle();
+  return stage?.lesson_minutes ?? learner.lesson_minutes ?? DEFAULT_ADULT_MINUTES;
 }
 
 export async function startTextLesson(userId: string, llm: TutorLLM = getTutorLLM()) {
@@ -90,8 +79,12 @@ export async function startTextLesson(userId: string, llm: TutorLLM = getTutorLL
     .limit(1)
     .maybeSingle();
   if (!enrolment) throw new LessonError("You're not enrolled on a course yet.");
+  if (!(await hasCompletedDiagnostic(admin, enrolment.id))) {
+    throw new LessonError("Take your starting quiz first, so your tutor knows where to begin.");
+  }
 
-  const topicIds = await pickTopics(admin, learner.id, enrolment.course_id, enrolment.tier);
+  const plan = await planForLearner(admin, learner.id, enrolment.course_id, enrolment.tier, await lessonMinutesFor(admin, learner));
+  const topicIds = plan.map((p) => p.topicId);
   if (!topicIds.length) throw new LessonError("Lessons for your course aren't ready yet. Check back soon.");
 
   const { data: lesson, error } = await admin
@@ -104,6 +97,7 @@ export async function startTextLesson(userId: string, llm: TutorLLM = getTutorLL
       status: "in_progress",
       started_at: new Date().toISOString(),
       planned_topic_ids: topicIds,
+      plan,
       model: llm.model,
     })
     .select("id")
@@ -128,7 +122,7 @@ export async function takeTurn(
 
   const { data: lesson } = await admin
     .from("lessons")
-    .select("id, learner_id, enrolment_id, stage_code, status, started_at, planned_topic_ids, used_question_ids, input_tokens, output_tokens, cost_pence, voice_seconds")
+    .select("id, learner_id, enrolment_id, stage_code, status, started_at, planned_topic_ids, plan, used_question_ids, question_handed_at, input_tokens, output_tokens, cost_pence, voice_seconds")
     .eq("id", lessonId)
     .maybeSingle();
   if (!lesson || lesson.learner_id !== learner.id) throw new LessonError("Lesson not found.");
@@ -143,6 +137,7 @@ export async function takeTurn(
   const minutesElapsed = Math.floor((Date.now() - new Date(lesson.started_at).getTime()) / 60_000);
   if (minutesElapsed > lessonMinutes + OVERRUN_MINUTES) {
     await admin.from("lessons").update({ status: "completed", ended_at: new Date().toISOString() }).eq("id", lesson.id);
+    await refreshProfile(admin, learner.id);
     throw new LessonError("This lesson has run out of time.");
   }
 
@@ -176,6 +171,7 @@ export async function takeTurn(
     topicIds: lesson.planned_topic_ids,
     tier: await enrolmentTier(admin, lesson.enrolment_id),
     usedQuestionIds: [...lesson.used_question_ids],
+    questionHandedAt: { ...(lesson.question_handed_at ?? {}) },
   });
 
   const response = await llm.takeTurn({
@@ -223,6 +219,7 @@ export async function takeTurn(
       ...(ended ? { status: "completed", ended_at: new Date().toISOString(), summary: summaryFrom(response.toolCalls) ?? tutorText } : {}),
     })
     .eq("id", lesson.id);
+  if (ended) await refreshProfile(admin, learner.id);
 
   return { tutorText, ended };
 }
@@ -256,7 +253,7 @@ async function stopForSafeguarding(
 async function buildPromptForLesson(
   admin: SupabaseClient,
   learner: LearnerRow,
-  lesson: { id: string; enrolment_id: string | null; planned_topic_ids: string[] },
+  lesson: { id: string; enrolment_id: string | null; planned_topic_ids: string[]; plan: PlannedTopic[] | null },
   stage: { name: string; max_turn_seconds: number; tutor_style: string } | null,
   lessonMinutes: number,
 ) {
@@ -312,6 +309,8 @@ async function buildPromptForLesson(
       specRef: t.spec_ref,
       title: t.title,
       mastery: masteryBy.get(t.id)?.score ?? null,
+      role: lesson.plan?.find((p) => p.topicId === t.id)?.role,
+      share: lesson.plan?.find((p) => p.topicId === t.id)?.share,
       prerequisites: (prereqs ?? [])
         .filter((p) => p.topic_id === t.id)
         .map((p) => (p.topics as unknown as { title: string } | null)?.title ?? "")
@@ -326,6 +325,33 @@ async function buildPromptForLesson(
 }
 
 // Voice time counts against the monthly allowance (enforced in build step 9).
+// Called when the learner presses "End lesson".
+export async function finishLesson(userId: string, lessonId: string) {
+  const admin = createAdminClient();
+  const learner = await loadLearnerForUser(admin, userId);
+  const { data } = await admin
+    .from("lessons")
+    .update({ status: "completed", ended_at: new Date().toISOString() })
+    .eq("id", lessonId)
+    .eq("learner_id", learner.id)
+    .eq("status", "in_progress")
+    .select("id");
+  if (data?.length) await refreshProfile(admin, learner.id);
+}
+
+// Confidence the learner reports at the end of a lesson, 1 to 5.
+export async function rateConfidence(userId: string, lessonId: string, confidence: number) {
+  if (!Number.isInteger(confidence) || confidence < 1 || confidence > 5) throw new LessonError("Pick a number from 1 to 5.");
+  const admin = createAdminClient();
+  const learner = await loadLearnerForUser(admin, userId);
+  await admin
+    .from("lessons")
+    .update({ confidence })
+    .eq("id", lessonId)
+    .eq("learner_id", learner.id)
+    .in("status", ["completed", "stopped"]);
+}
+
 export async function addVoiceSeconds(lessonId: string, seconds: number) {
   if (seconds <= 0) return;
   const admin = createAdminClient();

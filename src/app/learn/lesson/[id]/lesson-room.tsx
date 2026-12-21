@@ -1,11 +1,12 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { audioContext, makeAnalyser, playMp3, startRecording, type Recording } from "@/components/tutor/audio";
 import { TutorAvatar, type Look } from "@/components/tutor/avatar";
 import { Scratchpad } from "@/components/tutor/scratchpad";
+import { useRouter } from "next/navigation";
 import { Button, Notice } from "@/components/ui";
 import { endLesson, reportMistake, sendMessage } from "../actions";
+import { WrapUp } from "./wrap-up";
 
 type Turn = { speaker: string; text: string };
 type Phase = "idle" | "recording" | "thinking" | "speaking";
@@ -18,13 +19,20 @@ export function LessonRoom({
   look,
   initialTurns,
   initialEnded,
+  summary,
+  confidence,
+  stopped,
 }: {
   lessonId: string;
   tutorName: string;
   look: Look;
   initialTurns: Turn[];
   initialEnded: boolean;
+  summary: string | null;
+  confidence: number | null;
+  stopped: boolean;
 }) {
+  const router = useRouter();
   const [turns, setTurns] = useState(initialTurns);
   const [ended, setEnded] = useState(initialEnded);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -46,6 +54,10 @@ export function LessonRoom({
 
   useEffect(() => bottom.current?.scrollIntoView({ behavior: "smooth" }), [turns, tab]);
   useEffect(() => () => recording.current?.cancel(), []);
+  // When the tutor ends the lesson, fetch its summary for the wrap-up.
+  useEffect(() => {
+    if (ended && !initialEnded) router.refresh();
+  }, [ended, initialEnded, router]);
 
   async function speak(audio: string) {
     if (voiceOff) return;
@@ -197,12 +209,7 @@ export function LessonRoom({
 
         {error && <Notice>{error}</Notice>}
         {ended ? (
-          <Notice tone="info">
-            This lesson has finished.{" "}
-            <Link href="/learn" className="font-semibold underline">
-              Back to home
-            </Link>
-          </Notice>
+          <WrapUp lessonId={lessonId} summary={summary} initialConfidence={confidence} stopped={stopped} />
         ) : !voiceReady && !voiceOff ? (
           <div className="grid grid-cols-2 gap-2">
             <Button type="button" onClick={startVoice}>
