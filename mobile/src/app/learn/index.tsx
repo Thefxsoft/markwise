@@ -83,6 +83,7 @@ export default function LearnHome() {
               <Button label="Past lessons" variant="secondary" onPress={() => router.push({ pathname: "/learner/[id]/lessons", params: { id: me.learner!.id } })} />
               <Button label="Weekly reports" variant="secondary" onPress={() => router.push("/reports")} />
               <Button label="Plan and billing" variant="secondary" onPress={() => router.push("/billing")} />
+              <Button label="Privacy and your data" variant="secondary" onPress={() => router.push("/privacy")} />
             </>
           ) : null}
         </>

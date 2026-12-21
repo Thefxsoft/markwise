@@ -194,9 +194,17 @@ eq  "changes are audited" t             authenticated $ADM "select count(*) > 5 
 bad "audit log cannot be edited"        service_role - "update public.audit_log set action='x'"
 bad "parent cannot read audit log"      authenticated $P1 "select 1/(count(*)) from public.audit_log"
 
+# --- privacy (step 10) ---------------------------------------------------------
+eq  "nobody due for deletion yet" 0      service_role - "select count(*) from public.accounts_due_for_deletion(100)"
+eq  "ended 13 months ago is due" 1       service_role - "update public.subscriptions set status='canceled', current_period_end=now() - interval '13 months' where account_id='$P1'; select count(*) from public.accounts_due_for_deletion(100)"
+bad "clients cannot list deletions"      authenticated $P1 "select * from public.accounts_due_for_deletion(1)"
+
 # --- delete my data cascades ---------------------------------------------------
 ok  "deleting the user removes everything" service_role - "delete from auth.users where id='$P1'"
 eq  "nothing left for P1" 0              service_role - "select count(*) from public.learners where account_id='$P1'"
+eq  "no lessons or reports left" 0       service_role - "select (select count(*) from public.lessons where learner_id='$L1') + (select count(*) from public.weekly_reports where learner_id='$L1') + (select count(*) from public.mastery where learner_id='$L1')"
+eq  "safeguarding record kept, detached" "1 0" service_role - "select count(*) || ' ' || count(learner_id) from public.flags where kind='safeguarding'"
+eq  "other flags removed" 0              service_role - "select count(*) from public.flags where kind <> 'safeguarding'"
 
 echo "passed $pass, failed $fail"
 [ $fail -eq 0 ]
