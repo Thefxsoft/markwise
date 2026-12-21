@@ -210,6 +210,10 @@ async function finish(admin: SupabaseClient, d: Diag) {
     updated_at: now,
   }));
   if (rows.length) await admin.from("mastery").upsert(rows);
+  // Record each topic's starting score on its quiz answers, for reports.
+  for (const r of rows) {
+    await admin.from("question_attempts").update({ score_after: r.score }).eq("diagnostic_id", d.id).eq("topic_id", r.topic_id);
+  }
   await admin.from("diagnostics").update({ status: "completed", completed_at: now }).eq("id", d.id).eq("status", "in_progress");
 }
 

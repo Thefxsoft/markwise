@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { sendWeeklyReports } from "@/lib/reports/server";
 import { pushToUsers } from "./push";
 import { londonLabel, upcomingStarts } from "./time";
 
@@ -154,5 +155,6 @@ export async function tick(admin: SupabaseClient, now = new Date()) {
   const reminded = await sendReminders(admin, now);
   const alerted = await alertNoShows(admin, now);
   const missed = await markMissed(admin, now);
-  return { booked, reminded, alerted, missed };
+  const reports = await sendWeeklyReports(admin, now);
+  return { booked, reminded, alerted, missed, reports };
 }

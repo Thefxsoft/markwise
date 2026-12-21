@@ -63,6 +63,15 @@ export default function LearnHome() {
           )}
           <Button label={me.openLessonId ? "Carry on with your lesson" : "Start a lesson"} onPress={start} busy={busy} />
           <Button label={me.canEditSchedule ? "My lesson schedule" : "My lessons"} variant="secondary" onPress={() => router.push("/learn/schedule")} />
+          {me.learner ? (
+            <Button label="My progress" variant="secondary" onPress={() => router.push({ pathname: "/learner/[id]/progress", params: { id: me.learner!.id } })} />
+          ) : null}
+          {me.role === "adult" && me.learner ? (
+            <>
+              <Button label="Past lessons" variant="secondary" onPress={() => router.push({ pathname: "/learner/[id]/lessons", params: { id: me.learner!.id } })} />
+              <Button label="Weekly reports" variant="secondary" onPress={() => router.push("/reports")} />
+            </>
+          ) : null}
         </>
       )}
       {error ? <Notice>{error}</Notice> : null}

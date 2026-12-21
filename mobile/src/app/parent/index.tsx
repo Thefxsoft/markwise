@@ -3,7 +3,7 @@ import { useCallback } from "react";
 import { Button, Card, Notice, P, Screen } from "@/components/ui";
 import { useSession } from "@/lib/session";
 
-// Parent home. Schedules, reports and transcripts arrive in later build steps.
+// Parent home: one card per child, opening that child's dashboard.
 export default function ParentHome() {
   const { me, refresh, signOut } = useSession();
   useFocusEffect(
@@ -22,13 +22,10 @@ export default function ParentHome() {
           <P muted>
             Year {c.year_group} · signs in as {c.username}
           </P>
-          <Button
-            label="Lesson schedule"
-            variant="secondary"
-            onPress={() => router.push({ pathname: "/parent/schedule/[id]", params: { id: c.id } })}
-          />
+          <Button label="Open dashboard" onPress={() => router.push({ pathname: "/parent/child/[id]", params: { id: c.id } })} />
         </Card>
       ))}
+      {me.children.length ? <Button label="Weekly reports" variant="secondary" onPress={() => router.push("/reports")} /> : null}
       {me.children.length < 4 ? <Button label="Add a child" onPress={() => router.push("/parent/add-child")} /> : null}
       <P muted>Your child signs in on their own phone or tablet with their username and PIN. Choose &quot;I&apos;m a student&quot; on the first screen.</P>
       <Button label="Sign out" variant="secondary" onPress={signOut} />
