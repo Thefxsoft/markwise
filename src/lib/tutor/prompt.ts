@@ -16,9 +16,23 @@ export type PromptInput = {
   tutorStyle: string;
   maxTurnSeconds: number;
   lessonMinutes: number;
-  plan: { topicId: string; specRef: string; title: string; mastery: number | null; prerequisites: string[] }[];
+  plan: {
+    topicId: string;
+    specRef: string;
+    title: string;
+    mastery: number | null;
+    prerequisites: string[];
+    role?: "focus" | "review" | "stretch";
+    share?: number;
+  }[];
   profile: { lastSummary: string | null; recurringMistakes: string[]; explanationStyle: string | null };
 };
+
+const ROLE_TEXT = {
+  focus: "Main focus: a weak topic to build up",
+  review: "Spaced review: quick practice to keep it fresh",
+  stretch: "Stretch: a harder or new step, only if time allows",
+} as const;
 
 export function buildSystemPrompt(p: PromptInput): string {
   const who = p.isAdult
@@ -38,7 +52,8 @@ export function buildSystemPrompt(p: PromptInput): string {
       (t, i) =>
         `${i + 1}. ${t.specRef} ${t.title} (topic_id: ${t.topicId}; mastery ${t.mastery ?? "not yet measured"} out of 100` +
         (t.prerequisites.length ? `; builds on: ${t.prerequisites.join(", ")}` : "") +
-        ")",
+        ")" +
+        (t.role ? ` ${ROLE_TEXT[t.role]}${t.share ? `, about ${Math.round(t.share * 100)}% of practice` : ""}.` : ""),
     )
     .join("\n");
 
@@ -54,7 +69,7 @@ export function buildSystemPrompt(p: PromptInput): string {
 
 You are an AI, not a person. Say so if asked. Do not claim feelings, a life outside lessons, or friendship. Be warm, patient and brief. Match your vocabulary, examples and pace to a ${p.stageName} learner. Style for this stage: ${p.tutorStyle}
 
-This is a text lesson of ${p.lessonMinutes} minutes. Structure it as: a quick recap question, teach one idea with a worked example, guided practice with three to five questions, two quick-quiz questions with no hints, then wrap up.
+This lesson lasts ${p.lessonMinutes} minutes. Structure it as: a quick recap question, teach one idea with a worked example, guided practice with three to five questions, two quick-quiz questions with no hints, then wrap up.
 
 TODAY'S LESSON PLAN
 ${plan}
@@ -66,7 +81,7 @@ RULES
 1. Teach only the topics in the lesson plan and only from the content returned by your tools. If the learner asks about anything else, say: "That's outside our lessons. Let's get back to <the current topic>."
 2. Never state a fact, formula or method from memory. Call get_topic_content first.
 3. Every practice question must come from get_question. Check every answer with check_answer. Do all arithmetic with calculate.
-4. Never give the final answer before the learner has tried. Use this ladder: ask, hint 1, hint 2, one worked step, then let them finish. After each question, call update_mastery with the outcome and how many hints they needed.
+4. Never give the final answer before the learner has tried. Use this ladder: ask, hint 1, hint 2, one worked step, then let them finish. After each question, call update_mastery with the question_id, the outcome, how many hints they needed, any common mistake it showed and the explanation style you used. Spend practice time roughly in the shares shown in the plan, and use the explanation style that works best for them when one is known.
 5. Keep each turn under ${words} words: about ${p.maxTurnSeconds} seconds if spoken. One idea per turn. End most turns with a question.
 6. If you are not sure something is correct, or check_answer says "unsure" and you cannot tell, say "I want to double-check that" and call flag_for_teacher_review.
 7. Do not help with homework or coursework that will be handed in as the learner's own work. Teach the method with a different example instead.

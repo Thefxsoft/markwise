@@ -94,6 +94,15 @@ To try it: `npm run seed:sample -- <author admin id> <checker admin id>` loads a
 - **Lesson room:** tutor on the top half with captions always on; working area (scratchpad, not saved) and chat on the bottom half. Text works whenever the mic is unavailable or refused.
 - Needs `GOOGLE_CLOUD_CREDENTIALS` (see `.env.example`). Enable the Speech-to-Text and Text-to-Speech APIs on the Google Cloud project.
 
+## Quiz, learner profile and lesson planner (step 5)
+
+- **Diagnostic quiz** (`src/lib/learning/diagnostic.ts`, `/learn/quiz`): up to 15 questions spread across the course, one at a time, checked on the server. "Not done at school yet" marks the topic not covered and skips its other questions. Starting scores: 0 of 1 right = 15, 1 of 2 = 43, all right = 70. Lessons can't start until the quiz is done.
+- **Question attempts** (`question_attempts`) record every answered question: outcome, hints, time taken, any common mistake, and the explanation style used.
+- **Mastery** (`src/lib/learning/scores.ts`): no-hint answers raise a score most, answers after hints a little, wrong answers lower it. Scores hold for three weeks, then fade 2 points a week (never below 60% of what was earned) so topics come back for review. A common mistake seen twice becomes a "recurring mistake" the tutor watches for.
+- **Planner** (`src/lib/learning/planner.ts`): about 60% weakest topics, 30% spaced review, 10% stretch. A weak prerequisite is taught before the topic that needs it; topics not covered yet, or whose prerequisites aren't covered, are left out. The plan is saved on the lesson and shown to the tutor.
+- **Learner profile** (`learner_profiles`): pace, hints per question and the explanation style that works, rebuilt from the last 60 answers whenever a lesson ends. Learning data only.
+- **Wrap-up**: the tutor's summary plus a 1 to 5 confidence check at the end of each lesson.
+
 ## Tests
 
 `npm test` runs the unit tests (maths, mastery, safeguarding rules, prompt, Claude adapter with a fake client).

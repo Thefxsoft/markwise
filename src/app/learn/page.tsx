@@ -2,26 +2,32 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignOut } from "@/components/sign-out";
 import { TutorAvatar, type Look } from "@/components/tutor/avatar";
-import { Card, Page } from "@/components/ui";
+import { ButtonLink, Card, Page } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 import { StartLesson } from "./start-lesson";
 
 export const metadata = { title: "Home · Markwise" };
 
-// Learner home. The diagnostic quiz and scheduled lessons arrive in later build steps.
+// Learner home. Scheduled lessons arrive in build step 6.
 export default async function LearnHome() {
   const { supabase, user } = await requireRole("student", "adult");
   const { data: me } = await supabase
     .from("learners")
-    .select("first_name, tutor_name, tutor_characters(look), enrolments(courses(name))")
+    .select("first_name, tutor_name, tutor_characters(look), enrolments(is_active, courses(name), diagnostics(status))")
     .eq("auth_user_id", user.id)
     .single();
   const look = (me?.tutor_characters as unknown as { look: Look } | null)?.look;
   if (!look) redirect("/learn/tutor"); // first login: choose a tutor
 
-  const courses = ((me?.enrolments ?? []) as unknown as { courses: { name: string } | null }[])
-    .map((e) => e.courses?.name)
-    .filter(Boolean);
+  const enrolments = (me?.enrolments ?? []) as unknown as {
+    is_active: boolean;
+    courses: { name: string } | null;
+    diagnostics: { status: string }[] | { status: string } | null;
+  }[];
+  const courses = enrolments.map((e) => e.courses?.name).filter(Boolean);
+  const quizDone = enrolments
+    .filter((e) => e.is_active)
+    .every((e) => [e.diagnostics].flat().some((d) => d?.status === "completed"));
 
   return (
     <Page title={`Hi ${me?.first_name ?? "there"}`}>
@@ -37,7 +43,19 @@ export default async function LearnHome() {
           </div>
         </div>
       </Card>
-      <StartLesson />
+      {quizDone ? (
+        <StartLesson />
+      ) : (
+        <Card>
+          <p className="text-base font-semibold">First, a short starting quiz</p>
+          <p className="mt-1 text-sm text-slate-600">
+            About 15 minutes. It shows your tutor what you know, so lessons start in the right place.
+          </p>
+          <div className="mt-3">
+            <ButtonLink href="/learn/quiz">Start the quiz</ButtonLink>
+          </div>
+        </Card>
+      )}
       <SignOut />
     </Page>
   );

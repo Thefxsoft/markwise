@@ -2,8 +2,7 @@
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import type { FormState } from "@/lib/form";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { LessonError, startTextLesson, takeTurn, type TurnResult } from "@/lib/tutor/lesson";
+import { finishLesson, LessonError, rateConfidence, startTextLesson, takeTurn, type TurnResult } from "@/lib/tutor/lesson";
 
 export async function startLesson(): Promise<FormState> {
   const { user } = await requireRole("student", "adult");
@@ -48,15 +47,16 @@ export async function reportMistake(lessonId: string, note: string): Promise<{ o
 
 export async function endLesson(lessonId: string): Promise<void> {
   const { user } = await requireRole("student", "adult");
-  const admin = createAdminClient();
-  const { data: me } = await admin.from("learners").select("id").eq("auth_user_id", user.id).single();
-  if (me) {
-    await admin
-      .from("lessons")
-      .update({ status: "completed", ended_at: new Date().toISOString() })
-      .eq("id", lessonId)
-      .eq("learner_id", me.id)
-      .eq("status", "in_progress");
+  await finishLesson(user.id, lessonId);
+  redirect(`/learn/lesson/${lessonId}`);
+}
+
+export async function saveConfidence(lessonId: string, confidence: number): Promise<{ ok: boolean }> {
+  const { user } = await requireRole("student", "adult");
+  try {
+    await rateConfidence(user.id, lessonId, confidence);
+    return { ok: true };
+  } catch {
+    return { ok: false };
   }
-  redirect("/learn");
 }

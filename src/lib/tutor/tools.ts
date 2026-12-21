@@ -1,7 +1,8 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { calculate, checkAnswer } from "./maths";
-import { nextScore, type Outcome } from "./mastery";
+import { recordAttempt } from "@/lib/learning/server";
+import type { Outcome } from "./mastery";
 import type { ToolOutcome, ToolSpec } from "./llm/types";
 
 // The eight tools from the brief. Each one is limited to this lesson: its
@@ -14,6 +15,8 @@ export type LessonContext = {
   topicIds: string[];
   tier: string | null;
   usedQuestionIds: string[];
+  // When each question was handed out (ISO time), to measure pace.
+  questionHandedAt?: Record<string, string>;
 };
 
 const obj = (properties: Record<string, unknown>) => ({
@@ -58,11 +61,22 @@ export const TOOL_SPECS: ToolSpec[] = [
   },
   {
     name: "update_mastery",
-    description: "Record how the learner did on one question, after it is finished.",
+    description:
+      "Record how the learner did on one question, after it is finished. This updates their mastery score and learner profile.",
     parameters: obj({
       topic_id: { type: "string" },
+      question_id: { type: "string", description: 'The question_id from get_question, or "" for a question you did not get from get_question.' },
       outcome: { type: "string", enum: ["correct_no_hints", "correct_with_hints", "incorrect"] },
       hints_used: { type: "integer", minimum: 0, maximum: 3 },
+      mistake_id: {
+        type: "string",
+        description: 'If their wrong attempt matched one of the topic\'s common mistakes from get_topic_content, its mistake_id; otherwise "".',
+      },
+      explanation_style: {
+        type: "string",
+        enum: ["visual", "step_by_step", "real_life", "none"],
+        description: "The style of the explanation you used for this question, or none if you didn't explain.",
+      },
     }),
   },
   {
@@ -103,7 +117,7 @@ export function createToolRunner(admin: SupabaseClient, ctx: LessonContext) {
         const level = str(input, "level") === "revision" ? "explanation_revision" : "explanation_first";
         const { data } = await admin
           .from("content_items")
-          .select("kind, title, body, correction")
+          .select("id, kind, title, body, correction")
           .eq("topic_id", topicId)
           .eq("status", "live")
           .in("kind", [level, "worked_example", "common_mistake"])
@@ -113,7 +127,9 @@ export function createToolRunner(admin: SupabaseClient, ctx: LessonContext) {
           content: {
             explanation: data.filter((d) => d.kind === level).map((d) => d.body),
             worked_examples: data.filter((d) => d.kind === "worked_example").map((d) => ({ title: d.title, steps: d.body })),
-            common_mistakes: data.filter((d) => d.kind === "common_mistake").map((d) => ({ mistake: d.body, correction: d.correction })),
+            common_mistakes: data
+              .filter((d) => d.kind === "common_mistake")
+              .map((d) => ({ mistake_id: d.id, mistake: d.body, correction: d.correction })),
           },
         };
       }
@@ -139,7 +155,11 @@ export function createToolRunner(admin: SupabaseClient, ctx: LessonContext) {
         }
         const q = unused[Math.floor(Math.random() * unused.length)];
         ctx.usedQuestionIds.push(q.id);
-        await admin.from("lessons").update({ used_question_ids: ctx.usedQuestionIds }).eq("id", ctx.lessonId);
+        ctx.questionHandedAt = { ...(ctx.questionHandedAt ?? {}), [q.id]: new Date().toISOString() };
+        await admin
+          .from("lessons")
+          .update({ used_question_ids: ctx.usedQuestionIds, question_handed_at: ctx.questionHandedAt })
+          .eq("id", ctx.lessonId);
         return {
           content: {
             question_id: q.id,
@@ -175,22 +195,47 @@ export function createToolRunner(admin: SupabaseClient, ctx: LessonContext) {
         if (!["correct_no_hints", "correct_with_hints", "incorrect"].includes(outcome)) {
           return { content: { error: "Unknown outcome." }, isError: true };
         }
-        const { data: current } = await admin
-          .from("mastery")
-          .select("score")
-          .eq("learner_id", ctx.learnerId)
-          .eq("topic_id", topicId)
-          .maybeSingle();
-        const score = nextScore(current?.score ?? 0, outcome);
-        const { error } = await admin.from("mastery").upsert({
-          learner_id: ctx.learnerId,
-          topic_id: topicId,
-          score,
-          not_covered_yet: false,
-          last_practised_at: new Date().toISOString(),
-        });
-        if (error) return { content: { error: "Could not save progress." }, isError: true };
-        return { content: { topic_id: topicId, mastery: score } };
+        const rawHints = (input as Record<string, unknown> | null)?.hints_used;
+        const hintsUsed = typeof rawHints === "number" ? rawHints : 0;
+
+        // Only trust ids this lesson handed out, on this topic.
+        let questionId: string | null = str(input, "question_id") || null;
+        if (questionId && !ctx.usedQuestionIds.includes(questionId)) questionId = null;
+        if (questionId) {
+          const { data: q } = await admin.from("questions").select("topic_id").eq("id", questionId).maybeSingle();
+          if (q?.topic_id !== topicId) questionId = null;
+        }
+        let mistakeId: string | null = str(input, "mistake_id") || null;
+        if (mistakeId) {
+          const { data: mi } = await admin
+            .from("content_items")
+            .select("id")
+            .eq("id", mistakeId)
+            .eq("topic_id", topicId)
+            .eq("kind", "common_mistake")
+            .maybeSingle();
+          if (!mi) mistakeId = null;
+        }
+        const style = str(input, "explanation_style");
+        const handed = questionId ? ctx.questionHandedAt?.[questionId] : undefined;
+
+        try {
+          const score = await recordAttempt(admin, {
+            learnerId: ctx.learnerId,
+            topicId,
+            questionId,
+            lessonId: ctx.lessonId,
+            source: "lesson",
+            outcome,
+            hintsUsed,
+            seconds: handed ? (Date.now() - new Date(handed).getTime()) / 1000 : null,
+            mistakeItemId: outcome === "incorrect" || outcome === "correct_with_hints" ? mistakeId : null,
+            explanationStyle: style === "visual" || style === "step_by_step" || style === "real_life" ? style : null,
+          });
+          return { content: { topic_id: topicId, mastery: score } };
+        } catch {
+          return { content: { error: "Could not save progress." }, isError: true };
+        }
       }
 
       case "flag_for_teacher_review": {
