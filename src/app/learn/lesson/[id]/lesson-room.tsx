@@ -72,7 +72,7 @@ export function LessonRoom({
   }
 
   async function speakLatest() {
-    const res = await fetch(`/api/lessons/${lessonId}/speak`, { method: "POST" });
+    const res = await fetch(`/api/v1/lessons/${lessonId}/speak`, { method: "POST" });
     const body = await res.json();
     if (!res.ok) throw new Error(body.error);
     await speak(body.audio);
@@ -100,7 +100,7 @@ export function LessonRoom({
       setPhase("thinking");
       setNod((n) => n + 1);
       try {
-        const res = await fetch(`/api/lessons/${lessonId}/voice`, { method: "POST", body: blob });
+        const res = await fetch(`/api/v1/lessons/${lessonId}/voice`, { method: "POST", body: blob });
         const body = await res.json();
         if (!res.ok) {
           setError(body.error);

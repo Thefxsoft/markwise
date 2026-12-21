@@ -29,7 +29,7 @@ export function TutorPicker({ characters, voices, names, current }: Props) {
     setSampleError(null);
     audioContext();
     try {
-      const res = await fetch(`/api/voices/${code}/sample?name=${encodeURIComponent(name)}`, { method: "POST" });
+      const res = await fetch(`/api/v1/voices/${code}/sample?name=${encodeURIComponent(name)}`, { method: "POST" });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error);
       const a = analyser ?? makeAnalyser();

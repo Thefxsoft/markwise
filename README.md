@@ -103,6 +103,29 @@ To try it: `npm run seed:sample -- <author admin id> <checker admin id>` loads a
 - **Learner profile** (`learner_profiles`): pace, hints per question and the explanation style that works, rebuilt from the last 60 answers whenever a lesson ends. Learning data only.
 - **Wrap-up**: the tutor's summary plus a 1 to 5 confidence check at the end of each lesson.
 
+## API for the iPhone and Android apps
+
+The apps are the main product. They sign in with Supabase auth and call `/api/v1/*` with `Authorization: Bearer <access token>`, so row-level security applies just as it does on the website. AI and speech keys never leave the server. The website's forms and the API share the same server code (`src/lib/services/`, `src/lib/learning/`, `src/lib/tutor/`).
+
+| Method and path | Who | What |
+|---|---|---|
+| `GET /api/v1/me` | anyone signed in | role, and the home screen data (children for a parent; tutor, quiz status and open lesson for a learner) |
+| `GET /api/v1/catalogue` | anyone signed in | live stages and courses |
+| `POST /api/v1/account` | new user | create a parent or adult account |
+| `POST /api/v1/children` | parent | add a child, with username and PIN |
+| `POST /api/v1/auth/learner` | nobody (public) | child username and PIN, returns session tokens; 5-try lockout |
+| `GET`, `PUT /api/v1/tutor` | learner | tutor options, save the choice |
+| `POST /api/v1/voices/{code}/sample` | learner | hear a voice |
+| `GET`, `POST /api/v1/quiz` | learner | current question or results; answer |
+| `POST /api/v1/lessons` | learner | start or resume a lesson |
+| `GET /api/v1/lessons/{id}` | learner, parent | lesson, transcript and wrap-up |
+| `POST /api/v1/lessons/{id}/messages` | learner | typed turn |
+| `POST /api/v1/lessons/{id}/voice` | learner | spoken turn: raw 16 kHz PCM (web), WAV (iPhone) or Opus in WebM/Ogg with `X-Sample-Rate` (Android) |
+| `POST /api/v1/lessons/{id}/speak` | learner | the latest tutor turn as MP3 |
+| `POST /api/v1/lessons/{id}/end`, `/confidence`, `/report` | learner (report: parent too) | end, rate confidence 1 to 5, report a mistake |
+
+Errors come back as `{ "error": "<message to show>" }` with a 4xx or 5xx status.
+
 ## Tests
 
 `npm test` runs the unit tests (maths, mastery, safeguarding rules, prompt, Claude adapter with a fake client).

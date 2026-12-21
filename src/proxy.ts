@@ -8,6 +8,9 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env";
 const PRIVATE = ["/parent", "/learn", "/admin", "/onboarding"];
 
 export async function proxy(request: NextRequest) {
+  // The apps sign each API call with a bearer token; no cookie to refresh.
+  if (request.headers.get("authorization")?.toLowerCase().startsWith("bearer ")) return NextResponse.next();
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {

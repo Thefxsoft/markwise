@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estimateSpeechSeconds, pcmSeconds, speakable } from "../types";
+import { audioFormatFrom, estimateSpeechSeconds, pcmSeconds, speakable } from "../types";
 
 describe("speakable", () => {
   it("reads maths aloud", () => {
@@ -19,5 +19,16 @@ describe("timings", () => {
   it("estimates speech length", () => {
     expect(estimateSpeechSeconds("one two three four five")).toBe(2);
     expect(estimateSpeechSeconds("")).toBe(0);
+  });
+});
+
+describe("audioFormatFrom", () => {
+  it("maps what each device sends", () => {
+    expect(audioFormatFrom("application/octet-stream")).toBe("pcm16");
+    expect(audioFormatFrom("audio/wav")).toBe("wav");
+    expect(audioFormatFrom("audio/webm; codecs=opus")).toBe("webm_opus");
+    expect(audioFormatFrom("audio/ogg")).toBe("ogg_opus");
+    expect(audioFormatFrom("audio/mp4")).toBeNull();
+    expect(audioFormatFrom(null)).toBeNull();
   });
 });

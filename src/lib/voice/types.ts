@@ -8,9 +8,24 @@ export const MAX_RECORDING_SECONDS = 60;
 export type Transcript = { text: string; seconds: number };
 export type Speech = { audio: Buffer; mimeType: string; seconds: number };
 
+// What the learner's device sends. The website sends raw 16 kHz PCM; the apps
+// send what the phone records natively: WAV on iPhone, Opus in WebM or Ogg on
+// Android.
+export type AudioFormat = "pcm16" | "wav" | "webm_opus" | "ogg_opus";
+export type AudioInput = { format: AudioFormat; data: Buffer; sampleRate: number };
+
+export function audioFormatFrom(contentType: string | null): AudioFormat | null {
+  const t = (contentType ?? "").split(";")[0].trim().toLowerCase();
+  if (t === "application/octet-stream" || t === "audio/l16" || t === "audio/pcm") return "pcm16";
+  if (t === "audio/wav" || t === "audio/x-wav" || t === "audio/wave") return "wav";
+  if (t === "audio/webm") return "webm_opus";
+  if (t === "audio/ogg") return "ogg_opus";
+  return null;
+}
+
 export interface SpeechProvider {
   readonly name: string;
-  transcribe(pcm16: Buffer): Promise<Transcript>;
+  transcribe(audio: AudioInput): Promise<Transcript>;
   speak(text: string, voiceId: string, speakingRate: number): Promise<Speech>;
 }
 
