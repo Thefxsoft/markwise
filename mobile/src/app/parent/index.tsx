@@ -16,6 +16,9 @@ export default function ParentHome() {
   return (
     <Screen title={`Hello${me.name ? ` ${me.name}` : ""}`}>
       {me.children.length === 0 ? <Notice tone="info">Add your child to get started.</Notice> : null}
+      {me.children.length > 0 && me.billing.enforced && !me.billing.hasAccess ? (
+        <Notice tone="warn">Start your 14-day free trial so lessons can begin.</Notice>
+      ) : null}
       {me.children.map((c) => (
         <Card key={c.id}>
           <P bold>{c.first_name}</P>
@@ -26,6 +29,7 @@ export default function ParentHome() {
         </Card>
       ))}
       {me.children.length ? <Button label="Weekly reports" variant="secondary" onPress={() => router.push("/reports")} /> : null}
+      <Button label="Plan and billing" variant="secondary" onPress={() => router.push("/billing")} />
       {me.children.length < 4 ? <Button label="Add a child" onPress={() => router.push("/parent/add-child")} /> : null}
       <P muted>Your child signs in on their own phone or tablet with their username and PIN. Choose &quot;I&apos;m a student&quot; on the first screen.</P>
       <Button label="Sign out" variant="secondary" onPress={signOut} />

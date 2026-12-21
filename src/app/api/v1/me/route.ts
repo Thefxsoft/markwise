@@ -1,4 +1,6 @@
 import { route } from "@/lib/api/session";
+import { getBilling } from "@/lib/billing/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 // Who is signed in, and what the app's home screen needs.
 export const GET = route("any", async ({ supabase, user, role }) => {
@@ -11,7 +13,7 @@ export const GET = route("any", async ({ supabase, user, role }) => {
         .is("deleted_at", null)
         .order("created_at"),
     ]);
-    return { role, name: account?.display_name ?? null, children: children ?? [] };
+    return { role, accountId: user.id, name: account?.display_name ?? null, children: children ?? [], billing: await getBilling(createAdminClient(), user.id) };
   }
 
   if (role === "student" || role === "adult") {
@@ -33,6 +35,9 @@ export const GET = route("any", async ({ supabase, user, role }) => {
       .order("scheduled_for")
       .limit(1)
       .maybeSingle();
+    // A child sees only whether lessons are on and voice minutes left, never billing details.
+    const { data: acct } = await supabase.from("learners").select("account_id").eq("auth_user_id", user.id).single();
+    const billing = acct ? await getBilling(createAdminClient(), acct.account_id) : null;
     const enrolments = ((me?.enrolments ?? []) as unknown as {
       id: string;
       is_active: boolean;
@@ -69,6 +74,9 @@ export const GET = route("any", async ({ supabase, user, role }) => {
       nextLesson: next ? { id: next.id, startsAt: next.scheduled_for, minutes: next.duration_minutes } : null,
       // Adults manage their own schedule.
       canEditSchedule: role === "adult",
+      lessonsOn: !billing || !billing.enforced || billing.hasAccess,
+      voiceMinutesLeft: billing ? (billing.enforced ? billing.voice.leftMinutes : null) : null,
+      ...(role === "adult" && billing ? { billing, accountId: user.id } : {}),
     };
   }
 

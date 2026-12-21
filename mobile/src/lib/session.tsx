@@ -4,6 +4,7 @@ import { api } from "./api";
 import { forgetThisPhone, listenForTaps, registerForReminders } from "./notifications";
 import { supabase } from "./supabase";
 import type { Me } from "./types";
+import { forgetPurchasesUser } from "./purchases";
 
 type Ctx = {
   ready: boolean;
@@ -61,6 +62,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await forgetThisPhone();
+    await forgetPurchasesUser();
     await supabase.auth.signOut();
     setMe(null);
   }, []);

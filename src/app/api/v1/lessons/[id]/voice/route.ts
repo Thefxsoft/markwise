@@ -1,4 +1,6 @@
 import { ApiError, route } from "@/lib/api/session";
+import { BillingError, requireVoiceMinutes } from "@/lib/billing/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { addVoiceSeconds, LessonError, takeTurn } from "@/lib/tutor/lesson";
 import { getSpeech } from "@/lib/voice";
 import { voiceForUser } from "@/lib/voice/tutor-voice";
@@ -37,6 +39,13 @@ export const POST = route<RouteContext<"/api/v1/lessons/[id]/voice">>(["student"
 
   const voice = await voiceForUser(user.id);
   if (!voice) throw new ApiError(403, "Only a learner can take a lesson.");
+  // 402 tells the app this month's voice hours are used up: switch to typing.
+  try {
+    await requireVoiceMinutes(createAdminClient(), voice.learnerId);
+  } catch (e) {
+    if (e instanceof BillingError) throw new ApiError(402, e.message);
+    throw e;
+  }
 
   try {
     const speech = getSpeech();

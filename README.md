@@ -136,6 +136,9 @@ The apps are the main product. They sign in with Supabase auth and call `/api/v1
 | `POST /api/v1/learners/{id}/reset` | parent, adult | reset the learning profile; the quiz starts again, transcripts are kept |
 | `PUT /api/v1/learners/{id}/pin` | parent | set a child's new PIN |
 | `GET /api/v1/reports`, `/reports/{id}` | parent, adult | weekly reports sent to this account |
+| `GET /api/v1/billing` | parent, adult | plan, trial, renewal, seats and voice hours left |
+| `POST /api/v1/billing/sync` | parent, adult | re-read purchases from RevenueCat straight after buying or restoring |
+| `POST /api/revenuecat/webhook` | RevenueCat (shared secret) | purchase, renewal, cancellation, refund and billing events |
 
 Errors come back as `{ "error": "<message to show>" }` with a 4xx or 5xx status.
 
@@ -180,6 +183,30 @@ The moderation result is stored per turn in `lesson_turns.moderation`, which par
 **Parents** are never emailed automatically about a safeguarding flag. The reviewer closes the review, records whether the concern may involve home, and only then can choose to email the parent. The email doesn't say what the child said.
 
 Admin pages: `/admin/flags` (three queues, with overdue flags highlighted) and `/admin/flags/[id]` (full transcript with moderation marks, notes, status, email the parent).
+
+## Subscriptions, voice caps and the free trial (step 9)
+
+Payments go through Apple and Google, managed by RevenueCat. There's no Stripe.
+
+**Products** (create them with these ids in App Store Connect, Google Play and RevenueCat; prices are set in the stores):
+
+| Product id | What it is |
+| --- | --- |
+| `markwise.standard.monthly`, `.annual` | Standard: 8 voice hours a month. Yearly is 20% off. 14-day free trial as the store's introductory offer |
+| `markwise.premium.monthly`, `.annual` | Premium: 20 voice hours a month |
+| `markwise.exampass` | One payment (non-renewing). Standard until `EXAM_SEASON_END` |
+| `markwise.extrachild.{1,2,3}.monthly`, `.annual` | 1 to 3 extra children at half price. Each adds the plan's voice hours. Stores can't price per child, hence add-ons |
+| `markwise.voice.5h` | Consumable: 5 more voice hours for the current month |
+
+On Google Play, subscriptions use one base plan each; `product:base-plan` ids are handled.
+
+**How it works.** The app logs in to RevenueCat with the Markwise account id. Every RevenueCat webhook, and the app straight after a purchase, makes the server re-read the customer from RevenueCat and recompute one `subscriptions` row per account (`src/lib/billing/state.ts`, unit tested). Lessons are allowed while trialing, active, in a billing grace period, or cancelled until the paid period ends. Children past the paid number of seats (oldest first) can't start lessons.
+
+**Voice hours** are counted per calendar month (UK time) from lessons across the whole account, plus top-ups bought that month. When they run out, the voice endpoints return 402, and the app switches the lesson to typing.
+
+**Children** never see prices or the store; only parents and adults reach the plan screen. Cancelling happens in the App Store or Google Play, and the app's "Manage or cancel" button opens the right page.
+
+Settings: `REVENUECAT_SECRET_KEY`, `REVENUECAT_WEBHOOK_AUTH`, `EXAM_SEASON_END`, and in the app `EXPO_PUBLIC_REVENUECAT_IOS_KEY` and `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`. Set `BILLING_ENFORCED=false` to try lessons before the stores are set up. Purchases need a development or store build, not Expo Go.
 
 ## Tests
 

@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { BillingError, requireLessonAccess } from "@/lib/billing/server";
 import { hasCompletedDiagnostic, planForLearner, refreshProfile } from "@/lib/learning/server";
 import type { PlannedTopic } from "@/lib/learning/planner";
 import { getModerator, ModerationUnavailable, type Moderator, type Verdict } from "@/lib/moderation";
@@ -72,6 +73,13 @@ export async function startTextLesson(userId: string, llm: TutorLLM = getTutorLL
     .eq("status", "in_progress")
     .maybeSingle();
   if (open) return { lessonId: open.id as string, resumed: true };
+
+  try {
+    await requireLessonAccess(admin, learner.id);
+  } catch (e) {
+    if (e instanceof BillingError) throw new LessonError(e.message);
+    throw e;
+  }
 
   const { data: enrolment } = await admin
     .from("enrolments")

@@ -6,7 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { FALLBACK_LOOK, TutorAvatar } from "@/components/avatar";
 import { Scratchpad } from "@/components/scratchpad";
 import { Button, Card, colours, Loading, Notice, P } from "@/components/ui";
-import { api, errorText } from "@/lib/api";
+import { api, ApiError, errorText } from "@/lib/api";
 import { playTutorAudio, useTurnRecorder } from "@/lib/audio";
 import { useSession } from "@/lib/session";
 import type { Helpline, Turn, TurnResult } from "@/lib/types";
@@ -61,6 +61,12 @@ export default function LessonRoom() {
   const ended = lesson ? lesson.status !== "in_progress" : false;
   const caption = [...turns].reverse().find((t) => t.speaker !== "learner")?.text ?? "";
 
+  // 402: this month's voice hours are used up. Carry on by typing.
+  const voiceError = (e: unknown) => {
+    if (e instanceof ApiError && e.status === 402) setVoiceOn(false);
+    setError(errorText(e));
+  };
+
   const afterTurn = async (r: TurnResult) => {
     if (r.safeguarding) setHelplines(r.safeguarding.helplines);
     if (r.ended) await load();
@@ -72,7 +78,7 @@ export default function LessonRoom() {
       const r = await api<{ audio: string }>(`/api/v1/lessons/${id}/speak`, { method: "POST" });
       await playTutorAudio(r.audio, setLevel);
     } catch (e) {
-      setError(errorText(e));
+      voiceError(e);
     } finally {
       setPhase("idle");
     }
@@ -99,7 +105,7 @@ export default function LessonRoom() {
         await playTutorAudio(r.audio, setLevel);
         await afterTurn(r);
       } catch (e) {
-        setError(errorText(e));
+        voiceError(e);
       } finally {
         setPhase("idle");
       }

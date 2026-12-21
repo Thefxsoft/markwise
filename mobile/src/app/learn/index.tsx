@@ -61,7 +61,19 @@ export default function LearnHome() {
           ) : (
             <P muted>{me.canEditSchedule ? "Set your lesson days to get reminders." : "No lesson booked yet. Your parent sets your lesson times."}</P>
           )}
+          {!me.lessonsOn ? (
+            <Notice tone="warn">
+              {me.role === "adult" ? "Start your 14-day free trial to begin lessons." : "Lessons are paused. Ask your parent to check the Markwise plan."}
+            </Notice>
+          ) : null}
           <Button label={me.openLessonId ? "Carry on with your lesson" : "Start a lesson"} onPress={start} busy={busy} />
+          {me.voiceMinutesLeft !== null && me.lessonsOn ? (
+            <P muted>
+              {me.voiceMinutesLeft > 0
+                ? `Voice time left this month: ${Math.floor(me.voiceMinutesLeft / 60)}h ${me.voiceMinutesLeft % 60}m`
+                : "Voice time is used up this month, so lessons are by typing."}
+            </P>
+          ) : null}
           <Button label={me.canEditSchedule ? "My lesson schedule" : "My lessons"} variant="secondary" onPress={() => router.push("/learn/schedule")} />
           {me.learner ? (
             <Button label="My progress" variant="secondary" onPress={() => router.push({ pathname: "/learner/[id]/progress", params: { id: me.learner!.id } })} />
@@ -70,6 +82,7 @@ export default function LearnHome() {
             <>
               <Button label="Past lessons" variant="secondary" onPress={() => router.push({ pathname: "/learner/[id]/lessons", params: { id: me.learner!.id } })} />
               <Button label="Weekly reports" variant="secondary" onPress={() => router.push("/reports")} />
+              <Button label="Plan and billing" variant="secondary" onPress={() => router.push("/billing")} />
             </>
           ) : null}
         </>
