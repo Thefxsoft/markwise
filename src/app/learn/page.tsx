@@ -1,10 +1,11 @@
 import { SignOut } from "@/components/sign-out";
 import { Card, Page } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
+import { StartLesson } from "./start-lesson";
 
 export const metadata = { title: "Home · Markwise" };
 
-// Learner home. The tutor picker, diagnostic quiz and lessons arrive in later build steps.
+// Learner home. The tutor picker, diagnostic quiz and scheduled lessons arrive in later build steps.
 export default async function LearnHome() {
   const { supabase, user } = await requireRole("student", "adult");
   const { data: me } = await supabase
@@ -20,10 +21,11 @@ export default async function LearnHome() {
     <Page title={`Hi ${me?.first_name ?? "there"}`}>
       <Card>
         <p className="text-base text-slate-700">
-          You&apos;re set up for {courses.join(", ") || "your course"}. Picking your tutor and your first lessons are on the
-          way.
+          You&apos;re set up for {courses.join(", ") || "your course"}. Scheduled voice lessons are on the way. For now you
+          can have a text lesson with your tutor.
         </p>
       </Card>
+      <StartLesson />
       <SignOut />
     </Page>
   );

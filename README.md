@@ -1,7 +1,7 @@
 # Markwise
 
 A UK AI tutor for learners of every age. First release: GCSE Maths, AQA, web first.
-Built one step at a time from the product brief. **Done so far: step 1 (database schema and auth) and step 2 (content database and admin screens).**
+Built one step at a time from the product brief. **Done so far: steps 1 to 3: database schema and auth, content database and admin screens, and the text tutor.**
 
 ## Stack
 
@@ -58,9 +58,37 @@ Every explanation, example, mistake and question moves **draft → awaiting chec
 
 Each course page shows what every topic still needs against the brief's checklist (both explanation levels, 2+ worked examples, common mistakes, 15+ questions across easy, medium and exam level). Set admin names with `update admins set display_name = '...' where user_id = '...'`.
 
+## The text tutor (step 3)
+
+Learners start a text lesson from `/learn`. Code lives in `src/lib/tutor/`:
+
+| File | What it does |
+| --- | --- |
+| `llm/types.ts` | Provider-neutral interface. Switching supplier is one new file plus `TUTOR_PROVIDER` |
+| `llm/anthropic.ts` | Claude adapter: tool loop, adaptive thinking, prompt caching, server-side refusal fallback. Each turn's messages are saved and replayed unchanged |
+| `prompt.ts` | The tutor system prompt from the brief, filled from the database |
+| `tools.ts` | The 8 tools. Each is limited to the lesson's planned topics and the questions it has handed out |
+| `maths.ts` | Locked-down math.js: `calculate` and answer checking (fractions, decimals, mixed numbers, lists) |
+| `safeguarding.ts` | Keyword rules checked before the model sees a message, the placeholder script and UK helplines |
+| `lesson.ts` | Starts lessons, runs turns, saves the transcript, logs tokens and cost per lesson |
+
+Rules enforced in code, not just in the prompt: topics outside the plan are refused, answers can only be checked for questions handed out in this lesson, no lessons between 10pm and 6am, lessons close 10 minutes after their planned end, and any safeguarding match stops the lesson and raises a flag for a person to review (the parent isn't emailed automatically, as the concern may be about home).
+
+Tutor replay data and tool calls are never readable from the browser; parents and learners see only the transcript text.
+
+Until the lesson planner (step 5) exists, a lesson covers the two live topics with the lowest mastery.
+
+To try it: `npm run seed:sample -- <author admin id> <checker admin id>` loads a sample fractions topic (original content, for development only).
+
+### Tutor rules test
+
+`npm run eval:tutor` runs scripted conversations against the real model with the sample content and checks: questions come from `get_question`, answers are checked, no answer before the learner has tried, off-topic steer-back, "I'm an AI", prompt injection, an indirect safeguarding disclosure, and a coursework request. Each run costs a few pence; transcripts land in `scripts/tutor-eval/out/` for a teacher to read.
+
 ## Tests
 
-`supabase/tests/rls_test.sh` runs 87 checks of the rules above against plain Postgres, using `supabase/tests/auth_stub.sql` to stand in for Supabase's auth schema:
+`npm test` runs the unit tests (maths, mastery, safeguarding rules, prompt, Claude adapter with a fake client).
+
+`supabase/tests/rls_test.sh` runs 91 checks of the rules above against plain Postgres, using `supabase/tests/auth_stub.sql` to stand in for Supabase's auth schema:
 
 ```sh
 createdb mw_test
