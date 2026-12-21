@@ -34,6 +34,12 @@
         {
           "microphonePermission": "Markwise uses the microphone so you can talk to your tutor in lessons. Recordings are turned into text and then deleted."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "lessons"
+        }
       ]
     ],
     "scheme": "markwise",

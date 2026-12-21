@@ -157,6 +157,17 @@ bad "other parent cannot flag"          authenticated $P2 "insert into public.fl
 eq  "child cannot read flags" 0         authenticated $C1 "select count(*) from public.flags"
 eq  "admin reads flags" 1               authenticated $ADM "select count(*) from public.flags"
 
+# --- scheduling (step 6) -----------------------------------------------------
+ok  "child registers a phone"           authenticated $C1 "insert into public.push_tokens (user_id, token, platform) values ('$C1', 'ExponentPushToken[c1]', 'ios')"
+bad "cannot register a phone for others" authenticated $C1 "insert into public.push_tokens (user_id, token, platform) values ('$P1', 'ExponentPushToken[x]', 'ios')"
+eq  "parent cannot see child's phones" 0 authenticated $P1 "select count(*) from public.push_tokens"
+ok  "server books a lesson"             service_role - "insert into public.lessons (id, learner_id, stage_code, status, scheduled_for, duration_minutes) values ('aaaaaaaa-0000-0000-0000-000000000001', '$L1', 'gcse', 'missed', date_trunc('week', now() at time zone 'Europe/London') at time zone 'Europe/London' + interval '9 hours', 25)"
+bad "cannot move to another week"       service_role - "insert into public.lessons (learner_id, stage_code, status, scheduled_for, rescheduled_from) values ('$L1', 'gcse', 'scheduled', now() + interval '8 days', 'aaaaaaaa-0000-0000-0000-000000000001')"
+bad "cannot move into the past"         service_role - "insert into public.lessons (learner_id, stage_code, status, scheduled_for, rescheduled_from) values ('$L1', 'gcse', 'scheduled', now() - interval '1 hour', 'aaaaaaaa-0000-0000-0000-000000000001')"
+bad "cannot move a lesson that wasn't missed" service_role - "insert into public.lessons (learner_id, stage_code, status, scheduled_for, rescheduled_from) values ('$L1', 'gcse', 'scheduled', now() + interval '1 hour', '77777777-7777-7777-7777-777777777777')"
+ok  "booking twice in one slot is blocked" service_role - "insert into public.schedules (id, learner_id, day_of_week, start_time, duration_minutes) values ('bbbbbbbb-0000-0000-0000-000000000001', '$L1', 3, '17:00', 25); insert into public.lessons (learner_id, stage_code, schedule_id, scheduled_for) values ('$L1', 'gcse', 'bbbbbbbb-0000-0000-0000-000000000001', '2030-01-02 17:00+00')"
+bad "second booking same slot"          service_role - "insert into public.lessons (learner_id, stage_code, schedule_id, scheduled_for) values ('$L1', 'gcse', 'bbbbbbbb-0000-0000-0000-000000000001', '2030-01-02 17:00+00')"
+
 # --- audit ---------------------------------------------------------------------
 eq  "changes are audited" t             authenticated $ADM "select count(*) > 5 from public.audit_log"
 bad "audit log cannot be edited"        service_role - "update public.audit_log set action='x'"

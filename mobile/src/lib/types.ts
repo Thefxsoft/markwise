@@ -31,6 +31,8 @@ export type Me =
       needsTutor: boolean;
       needsQuiz: boolean;
       openLessonId: string | null;
+      nextLesson: { id: string; startsAt: string; minutes: number | null } | null;
+      canEditSchedule: boolean;
     }
   | { role: "admin" | "none" };
 

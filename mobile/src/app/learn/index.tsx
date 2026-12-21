@@ -5,6 +5,7 @@ import { FALLBACK_LOOK, TutorAvatar } from "@/components/avatar";
 import { Button, Card, Notice, P, Screen } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { countdown, whenLabel } from "@/lib/time";
 
 // Learner home. The lesson schedule and countdown arrive with scheduling.
 export default function LearnHome() {
@@ -51,7 +52,18 @@ export default function LearnHome() {
           <Button label="Start the quiz" onPress={() => router.push("/learn/quiz")} />
         </Card>
       ) : (
-        <Button label={me.openLessonId ? "Carry on with your lesson" : "Start a lesson"} onPress={start} busy={busy} />
+        <>
+          {me.nextLesson ? (
+            <Card>
+              <P bold>Next lesson {countdown(me.nextLesson.startsAt)}</P>
+              <P muted>{whenLabel(me.nextLesson.startsAt)}</P>
+            </Card>
+          ) : (
+            <P muted>{me.canEditSchedule ? "Set your lesson days to get reminders." : "No lesson booked yet. Your parent sets your lesson times."}</P>
+          )}
+          <Button label={me.openLessonId ? "Carry on with your lesson" : "Start a lesson"} onPress={start} busy={busy} />
+          <Button label={me.canEditSchedule ? "My lesson schedule" : "My lessons"} variant="secondary" onPress={() => router.push("/learn/schedule")} />
+        </>
       )}
       {error ? <Notice>{error}</Notice> : null}
       <Button label="Sign out" variant="secondary" onPress={signOut} />
