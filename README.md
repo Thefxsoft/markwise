@@ -1,7 +1,7 @@
 # Markwise
 
 A UK AI tutor for learners of every age. First release: GCSE Maths, AQA, web first.
-Built one step at a time from the product brief. **Done so far: step 1, database schema and auth.**
+Built one step at a time from the product brief. **Done so far: step 1 (database schema and auth) and step 2 (content database and admin screens).**
 
 ## Stack
 
@@ -44,9 +44,23 @@ Every `topics`, `content_items` and `questions` row carries a stage, copied from
 - Consents and the audit log can't be edited. Changes to accounts, learners, enrolments, schedules and flags are logged automatically.
 - Deleting a user removes all their data by cascade.
 
+## Content and the review workflow (step 2)
+
+Admins manage content at `/admin`: stages, subjects, exam boards and courses at `/admin/catalogue`, then topics, explanations (first-time and revision), worked examples, common mistakes and questions per course.
+
+Every explanation, example, mistake and question moves **draft → awaiting check → live**. The database enforces the rules, not the screens:
+
+- The writer is recorded automatically and can't be changed.
+- Nothing goes live until someone other than the writer approves it. The checker and time are recorded.
+- Editing anything that is live or awaiting a check sends it back to draft.
+- Prerequisites must be in the same course and can't go round in a circle.
+- Every content change is written to the audit log.
+
+Each course page shows what every topic still needs against the brief's checklist (both explanation levels, 2+ worked examples, common mistakes, 15+ questions across easy, medium and exam level). Set admin names with `update admins set display_name = '...' where user_id = '...'`.
+
 ## Tests
 
-`supabase/tests/rls_test.sh` runs 66 checks of the rules above against plain Postgres, using `supabase/tests/auth_stub.sql` to stand in for Supabase's auth schema:
+`supabase/tests/rls_test.sh` runs 87 checks of the rules above against plain Postgres, using `supabase/tests/auth_stub.sql` to stand in for Supabase's auth schema:
 
 ```sh
 createdb mw_test
