@@ -190,7 +190,7 @@ export default function LessonRoom() {
                 <ScrollView ref={scroll} style={{ flex: 1 }} onContentSizeChange={() => scroll.current?.scrollToEnd()}>
                   {turns.map((t, i) => (
                     <Text key={i} style={[s.turn, t.speaker === "learner" && s.mine]}>
-                      <Text style={{ fontWeight: "700" }}>{t.speaker === "learner" ? "You" : t.speaker === "tutor" ? tutorName : "Markwise"}: </Text>
+                      <Text style={{ fontWeight: "700" }}>{t.speaker === "learner" ? "You" : t.speaker === "tutor" ? tutorName : "Tutaira"}: </Text>
                       {t.text}
                     </Text>
                   ))}

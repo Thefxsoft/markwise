@@ -6,7 +6,7 @@ import { Page } from "@/components/ui";
 import { KIND_LABEL } from "@/lib/admin/content";
 import { requireRole } from "@/lib/auth";
 
-export const metadata = { title: "New content · Markwise admin" };
+export const metadata = { title: "New content · Tutaira admin" };
 
 export default async function NewContentPage({ params, searchParams }: PageProps<"/admin/topics/[topicId]/content/new">) {
   const { topicId } = await params;

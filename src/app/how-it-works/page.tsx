@@ -1,12 +1,12 @@
 import { DownloadButtons } from "@/components/site/download";
 import { Section, SitePage } from "@/components/site/section";
 
-export const metadata = { title: "How it works · Markwise" };
+export const metadata = { title: "How it works · Tutaira" };
 
 export default function HowItWorks() {
   return (
     <SitePage>
-      <h1 className="text-3xl font-bold tracking-tight">How Markwise works</h1>
+      <h1 className="text-3xl font-bold tracking-tight">How Tutaira works</h1>
       <Section title="1. Set up in the app">
         <p>
           Download the app, sign up as a parent, and add your child with just their first name, year, subject, exam board and target grade. Pick the

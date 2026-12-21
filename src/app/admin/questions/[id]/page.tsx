@@ -7,7 +7,7 @@ import { WorkflowPanel } from "@/components/workflow-panel";
 import { adminNames } from "@/lib/admin/content";
 import { requireRole } from "@/lib/auth";
 
-export const metadata = { title: "Question · Markwise admin" };
+export const metadata = { title: "Question · Tutaira admin" };
 
 export default async function QuestionPage({ params }: PageProps<"/admin/questions/[id]">) {
   const { id } = await params;

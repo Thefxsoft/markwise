@@ -3,7 +3,7 @@ import { OAuthButtons } from "@/components/oauth-buttons";
 import { ButtonLink, Page } from "@/components/ui";
 import { LoginForm } from "./login-form";
 
-export const metadata = { title: "Log in · Markwise" };
+export const metadata = { title: "Log in · Tutaira" };
 
 export default function LoginPage() {
   return (
@@ -15,7 +15,7 @@ export default function LoginPage() {
         I&apos;m a student with a PIN
       </ButtonLink>
       <p className="text-base">
-        New to Markwise?{" "}
+        New to Tutaira?{" "}
         <Link href="/signup" className="font-semibold text-indigo-800 underline">
           Create an account
         </Link>

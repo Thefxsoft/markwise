@@ -1,7 +1,7 @@
 import { Page } from "@/components/ui";
 import { StudentLoginForm } from "./student-login-form";
 
-export const metadata = { title: "Student log in · Markwise" };
+export const metadata = { title: "Student log in · Tutaira" };
 
 export default function StudentLoginPage() {
   return (

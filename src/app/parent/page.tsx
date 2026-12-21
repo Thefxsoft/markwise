@@ -1,7 +1,7 @@
 import { ButtonLink, Card, Notice, Page } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 
-export const metadata = { title: "Dashboard · Markwise" };
+export const metadata = { title: "Dashboard · Tutaira" };
 
 const MAX_CHILDREN = 4;
 

@@ -43,7 +43,7 @@ export default function ChildLogin() {
       />
       {error ? <Notice>{error}</Notice> : null}
       <Button label="Sign in" onPress={submit} busy={busy} disabled={!username.trim() || pin.length !== 6} />
-      <P muted>Forgotten your PIN? Ask your parent to reset it in their Markwise app.</P>
+      <P muted>Forgotten your PIN? Ask your parent to reset it in their Tutaira app.</P>
     </Screen>
   );
 }

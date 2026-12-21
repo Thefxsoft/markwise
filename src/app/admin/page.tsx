@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Card, Page } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 
-export const metadata = { title: "Content · Markwise admin" };
+export const metadata = { title: "Content · Tutaira admin" };
 
 export default async function AdminHome() {
   const { supabase, user } = await requireRole("admin");

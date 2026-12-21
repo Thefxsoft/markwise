@@ -1,4 +1,4 @@
-// Sample GCSE Maths content, written for Markwise (original, not exam board
+// Sample GCSE Maths content, written for Tutaira (original, not exam board
 // material). For development and for the tutor rules test only: real content
 // must be written and checked by teachers in the admin screens.
 

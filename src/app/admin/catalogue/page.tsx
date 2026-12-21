@@ -5,7 +5,7 @@ import { Card, Field, Input, Page, Select, Textarea } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 import { addCourse, addExamBoard, addSubject, setCourseLive, updateStage } from "../catalogue-actions";
 
-export const metadata = { title: "Stages and courses · Markwise admin" };
+export const metadata = { title: "Stages and courses · Tutaira admin" };
 
 export default async function CataloguePage() {
   const { supabase } = await requireRole("admin");

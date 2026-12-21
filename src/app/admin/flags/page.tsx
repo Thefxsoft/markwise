@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Card, Page } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 
-export const metadata = { title: "Flags · Markwise admin" };
+export const metadata = { title: "Flags · Tutaira admin" };
 
 const KINDS = [
   { kind: "safeguarding", label: "Safeguarding", intro: "Review within one working day. Read the whole transcript before deciding." },

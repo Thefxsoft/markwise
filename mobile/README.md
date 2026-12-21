@@ -1,6 +1,6 @@
-# Markwise app (iPhone and Android)
+# Tutaira app (iPhone and Android)
 
-Expo SDK 58 with Expo Router. The app talks to the Markwise server's `/api/v1` API (see the main README); AI and speech keys never live in the app.
+Expo SDK 58 with Expo Router. The app talks to the Tutaira server's `/api/v1` API (see the main README); AI and speech keys never live in the app.
 
 ## Run it
 

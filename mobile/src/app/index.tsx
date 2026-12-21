@@ -8,7 +8,7 @@ export default function Index() {
   if (!ready) return <Loading />;
   if (session && meError && !me) {
     return (
-      <Screen title="Markwise">
+      <Screen title="Tutaira">
         <Notice>{meError}</Notice>
         <Button label="Try again" onPress={refresh} />
         <Button label="Sign out" variant="secondary" onPress={signOut} />

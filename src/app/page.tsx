@@ -13,7 +13,7 @@ export default async function Home() {
       <section className="space-y-5">
         <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">A spoken AI tutor that follows your exam board</h1>
         <p className="text-lg leading-relaxed text-slate-800">
-          Markwise gives your child booked lessons with an AI tutor, matched to their year, subject and exam board. The tutor starts each lesson at
+          Tutaira gives your child booked lessons with an AI tutor, matched to their year, subject and exam board. The tutor starts each lesson at
           the time you set, teaches one idea at a time, and you get a report every Sunday.
         </p>
         <p className="text-base font-semibold text-indigo-900">Starting with GCSE Maths (AQA), Years 10 and 11. 14-day free trial.</p>
@@ -44,7 +44,7 @@ export default async function Home() {
 
       <Section title="Honest about what it is">
         <p>
-          Markwise doesn&apos;t replace a teacher and can&apos;t promise a grade. Its answers are checked against verified solutions, but it can still make
+          Tutaira doesn&apos;t replace a teacher and can&apos;t promise a grade. Its answers are checked against verified solutions, but it can still make
           mistakes, so every lesson has a report-a-mistake button and teachers fix reports within two working days.
         </p>
       </Section>

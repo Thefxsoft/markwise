@@ -7,7 +7,7 @@ import { requireRole } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { emailParent, updateFlag } from "../../flag-actions";
 
-export const metadata = { title: "Flag · Markwise admin" };
+export const metadata = { title: "Flag · Tutaira admin" };
 
 const KIND = { safeguarding: "Safeguarding", mistake: "Reported mistake", teacher_review: "Teacher review" } as const;
 

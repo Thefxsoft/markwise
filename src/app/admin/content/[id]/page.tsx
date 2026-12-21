@@ -7,7 +7,7 @@ import { WorkflowPanel } from "@/components/workflow-panel";
 import { adminNames, KIND_LABEL } from "@/lib/admin/content";
 import { requireRole } from "@/lib/auth";
 
-export const metadata = { title: "Content · Markwise admin" };
+export const metadata = { title: "Content · Tutaira admin" };
 
 export default async function ContentItemPage({ params }: PageProps<"/admin/content/[id]">) {
   const { id } = await params;

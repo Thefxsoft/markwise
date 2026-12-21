@@ -3,7 +3,7 @@ import { ButtonLink, Notice, Page } from "@/components/ui";
 import { getSession, homeFor } from "@/lib/auth";
 import { loadCatalogue } from "@/lib/catalogue";
 
-export const metadata = { title: "Who is Markwise for? · Markwise" };
+export const metadata = { title: "Who is Tutaira for? · Tutaira" };
 
 export default async function OnboardingPage() {
   const { user, role, supabase } = await getSession();
@@ -22,7 +22,7 @@ export default async function OnboardingPage() {
           Me (I&apos;m 18 or over)
         </ButtonLink>
       ) : (
-        <Notice tone="info">Lessons for adult learners are coming soon. Right now Markwise is open to GCSE students, set up by a parent.</Notice>
+        <Notice tone="info">Lessons for adult learners are coming soon. Right now Tutaira is open to GCSE students, set up by a parent.</Notice>
       )}
     </Page>
   );

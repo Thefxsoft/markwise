@@ -63,7 +63,7 @@ export default function LearnHome() {
           )}
           {!me.lessonsOn ? (
             <Notice tone="warn">
-              {me.role === "adult" ? "Start your 14-day free trial to begin lessons." : "Lessons are paused. Ask your parent to check the Markwise plan."}
+              {me.role === "adult" ? "Start your 14-day free trial to begin lessons." : "Lessons are paused. Ask your parent to check the Tutaira plan."}
             </Notice>
           ) : null}
           <Button label={me.openLessonId ? "Carry on with your lesson" : "Start a lesson"} onPress={start} busy={busy} />

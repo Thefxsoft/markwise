@@ -10,9 +10,9 @@ export class ApiError extends Error {
   }
 }
 
-const OFFLINE = "Can't reach Markwise. Check your internet connection and try again.";
+const OFFLINE = "Can't reach Tutaira. Check your internet connection and try again.";
 
-// Calls the Markwise API as the signed-in user. Errors carry a message that is
+// Calls the Tutaira API as the signed-in user. Errors carry a message that is
 // safe to show on screen.
 export async function api<T = unknown>(
   path: string,

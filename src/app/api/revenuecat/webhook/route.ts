@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   if (!event) return NextResponse.json({ error: "bad request" }, { status: 400 });
   if (event.type === "TEST") return NextResponse.json({ ok: true });
 
-  // The app logs in to RevenueCat with the Markwise account id.
+  // The app logs in to RevenueCat with the Tutaira account id.
   const ids = [event.app_user_id, event.original_app_user_id, ...(event.aliases ?? [])].filter((x): x is string => !!x && UUID.test(x));
   const admin = createAdminClient();
   for (const id of new Set(ids)) {

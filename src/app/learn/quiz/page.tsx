@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/auth";
 import { currentQuestion, diagnosticResults, DiagnosticError } from "@/lib/learning/diagnostic";
 import { QuizQuestion } from "./quiz-question";
 
-export const metadata = { title: "Starting quiz · Markwise" };
+export const metadata = { title: "Starting quiz · Tutaira" };
 
 // The diagnostic quiz: one question at a time, no hints, no marks shown.
 export default async function QuizPage() {
