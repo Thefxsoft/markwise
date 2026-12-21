@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { hasCompletedDiagnostic, planForLearner, refreshProfile } from "@/lib/learning/server";
 import type { PlannedTopic } from "@/lib/learning/planner";
+import { getModerator, ModerationUnavailable, type Moderator, type Verdict } from "@/lib/moderation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getTutorLLM } from "./llm";
 import type { TutorLLM } from "./llm/types";
@@ -131,7 +132,7 @@ export async function takeTurn(
   userId: string,
   lessonId: string,
   learnerText: string,
-  opts: { opening?: boolean; llm?: TutorLLM; voiceSeconds?: number } = {},
+  opts: { opening?: boolean; llm?: TutorLLM; moderator?: Moderator; voiceSeconds?: number } = {},
 ): Promise<TurnResult> {
   const admin = createAdminClient();
   const learner = await loadLearnerForUser(admin, userId);
@@ -182,6 +183,45 @@ export async function takeTurn(
     return stopForSafeguarding(admin, lesson.id, learner, "Keyword rule matched a learner message", seq);
   }
 
+  // Safety layer 2: the moderation model, before the tutor model sees it.
+  const moderator = opts.moderator ?? getModerator();
+  const isAdult = learner.is_account_holder;
+  let moderationCost = 0;
+  const moderate = async (t: string, speaker: "learner" | "tutor"): Promise<Verdict> => {
+    try {
+      const v = await moderator.check(t, { speaker, isAdult });
+      moderationCost += costPence(v.model, v.usage);
+      return v;
+    } catch (e) {
+      if (e instanceof ModerationUnavailable) {
+        console.error("moderation unavailable", e.message);
+        throw new LessonError("Sorry, that didn't go through. Please try again in a moment.");
+      }
+      throw e;
+    }
+  };
+  const addCost = () =>
+    moderationCost ? admin.from("lessons").update({ cost_pence: Number(lesson.cost_pence) + moderationCost }).eq("id", lesson.id) : null;
+
+  let learnerModeration: Record<string, unknown> = {};
+  if (!opts.opening) {
+    const v = await moderate(text, "learner");
+    learnerModeration = { verdict: v.verdict, categories: v.categories, about_home: v.aboutHome };
+    if (v.verdict === "safeguarding") {
+      await saveLearnerTurn(learnerModeration);
+      await addCost();
+      return stopForSafeguarding(admin, lesson.id, learner, `Moderation: ${v.categories.join(", ") || "possible risk"}${v.aboutHome ? " (may involve home)" : ""}`, seq);
+    }
+    if (v.verdict === "unsafe") {
+      // Kept in the transcript for the parent, but never sent to the tutor model.
+      await saveLearnerTurn(learnerModeration);
+      const reply = "Let's keep our lesson on track. Have another go at the question when you're ready.";
+      await admin.from("lesson_turns").insert({ lesson_id: lesson.id, seq: ++seq, speaker: "tutor", text: reply, moderation: { canned: true } });
+      await addCost();
+      return { tutorText: reply, ended: false };
+    }
+  }
+
   const llm = opts.llm ?? getTutorLLM();
   const system = await buildPromptForLesson(admin, learner, lesson, stage, lessonMinutes);
   const runTool = createToolRunner(admin, {
@@ -203,11 +243,29 @@ export async function takeTurn(
     runTool,
   });
 
-  await saveLearnerTurn();
+  await saveLearnerTurn(learnerModeration);
   const ended = response.stoppedBy === "end_lesson";
   let tutorText = response.text;
+  let tutorModeration: Record<string, unknown> = {};
   if (response.refused || !tutorText) {
     tutorText = "Sorry, I can't help with that one. Let's get back to today's topic.";
+    tutorModeration = { canned: true };
+  } else if (response.stoppedBy !== "safeguarding") {
+    // Every tutor reply is checked before it is shown or spoken.
+    const v = await moderate(tutorText, "tutor");
+    tutorModeration = { verdict: v.verdict, categories: v.categories };
+    if (v.verdict !== "ok") {
+      // The original stays in the admin-only moderation column for review.
+      tutorModeration.blocked_text = tutorText;
+      tutorText = "Sorry, let me put that another way. Let's carry on with today's topic.";
+      await admin.from("flags").insert({
+        kind: "teacher_review",
+        raised_by: "moderation",
+        learner_id: learner.id,
+        lesson_id: lesson.id,
+        reason: `Moderation blocked a tutor reply (${v.categories.join(", ") || "unsafe"}).`,
+      });
+    }
   }
   await admin.from("lesson_turns").insert({
     lesson_id: lesson.id,
@@ -216,9 +274,10 @@ export async function takeTurn(
     text: tutorText,
     tool_calls: response.toolCalls,
     provider_state: response.state,
+    moderation: tutorModeration,
   });
 
-  const cost = costPence(response.model, response.usage);
+  const cost = costPence(response.model, response.usage) + moderationCost;
   const totals = {
     input_tokens: lesson.input_tokens + response.usage.inputTokens + response.usage.cacheReadTokens + response.usage.cacheWriteTokens,
     output_tokens: lesson.output_tokens + response.usage.outputTokens,

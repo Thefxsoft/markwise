@@ -6,7 +6,7 @@ import { requireRole } from "@/lib/auth";
 export const metadata = { title: "Review queue · Markwise admin" };
 
 // Content waiting for a second teacher. Your own work is listed separately,
-// because you can't approve it. Safeguarding and reported-mistake queues come in step 8.
+// because you can't approve it. Safeguarding, reported mistakes and teacher-review flags are under Flags.
 export default async function ReviewPage() {
   const { supabase, user } = await requireRole("admin");
   const [{ data: items }, { data: questions }, names] = await Promise.all([

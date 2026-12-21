@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendWeeklyReports } from "@/lib/reports/server";
+import { escalateOverdueFlags } from "@/lib/safety/notify";
 import { pushToUsers } from "./push";
 import { londonLabel, upcomingStarts } from "./time";
 
@@ -156,5 +157,6 @@ export async function tick(admin: SupabaseClient, now = new Date()) {
   const alerted = await alertNoShows(admin, now);
   const missed = await markMissed(admin, now);
   const reports = await sendWeeklyReports(admin, now);
-  return { booked, reminded, alerted, missed, reports };
+  const escalated = await escalateOverdueFlags(admin, now);
+  return { booked, reminded, alerted, missed, reports, escalated };
 }
