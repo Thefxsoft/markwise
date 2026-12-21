@@ -6,7 +6,7 @@ import { ButtonLink, Card, Page } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 import { StartLesson } from "./start-lesson";
 
-export const metadata = { title: "Home · Markwise" };
+export const metadata = { title: "Home · Tutaira" };
 
 // Learner home. Scheduled lessons arrive in build step 6.
 export default async function LearnHome() {

@@ -58,7 +58,7 @@ export async function exportAccount(accountId: string) {
 
   return {
     exported_at: new Date().toISOString(),
-    note: "Everything Markwise holds about this account. Audio is never stored. Payment card details are held by Apple or Google, not by Markwise.",
+    note: "Everything Tutaira holds about this account. Audio is never stored. Payment card details are held by Apple or Google, not by Tutaira.",
     account: { ...account, email: auth.user?.email ?? null },
     consents: consents ?? [],
     subscription: subscription ?? null,

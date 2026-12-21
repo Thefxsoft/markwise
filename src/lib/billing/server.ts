@@ -87,7 +87,7 @@ export async function requireLessonAccess(admin: SupabaseClient, learnerId: stri
   const billing = await getBilling(admin, learner!.account_id);
   if (!billing.hasAccess) {
     throw new BillingError(
-      learner!.is_account_holder ? "Start your free trial to begin lessons." : "Your lessons are paused. Ask your parent to check the Markwise plan.",
+      learner!.is_account_holder ? "Start your free trial to begin lessons." : "Your lessons are paused. Ask your parent to check the Tutaira plan.",
       "no_plan",
     );
   }
@@ -100,7 +100,7 @@ export async function requireLessonAccess(admin: SupabaseClient, learnerId: stri
       .is("deleted_at", null)
       .order("created_at");
     const index = (kids ?? []).findIndex((k) => k.id === learnerId);
-    if (index >= billing.seats) throw new BillingError("Ask your parent to add you to the Markwise plan.", "no_seat");
+    if (index >= billing.seats) throw new BillingError("Ask your parent to add you to the Tutaira plan.", "no_seat");
   }
 }
 

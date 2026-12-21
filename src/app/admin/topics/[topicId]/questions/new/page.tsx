@@ -5,7 +5,7 @@ import { QuestionForm } from "@/components/question-form";
 import { Page } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 
-export const metadata = { title: "New question · Markwise admin" };
+export const metadata = { title: "New question · Tutaira admin" };
 
 export default async function NewQuestionPage({ params }: PageProps<"/admin/topics/[topicId]/questions/new">) {
   const { topicId } = await params;

@@ -4,7 +4,7 @@ import { getSession, homeFor } from "@/lib/auth";
 import { coursesForStage, loadCatalogue } from "@/lib/catalogue";
 import { AdultForm } from "./adult-form";
 
-export const metadata = { title: "Set up your account · Markwise" };
+export const metadata = { title: "Set up your account · Tutaira" };
 
 export default async function AdultOnboardingPage() {
   const { user, role, supabase } = await getSession();

@@ -3,7 +3,7 @@ import { requireRole } from "@/lib/auth";
 import { coursesForStage, loadCatalogue, yearsFor } from "@/lib/catalogue";
 import { AddChildForm, type StageOption } from "./add-child-form";
 
-export const metadata = { title: "Add a child · Markwise" };
+export const metadata = { title: "Add a child · Tutaira" };
 
 export default async function AddChildPage() {
   const { supabase } = await requireRole("parent");

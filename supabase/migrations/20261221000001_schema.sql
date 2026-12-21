@@ -1,4 +1,4 @@
--- Markwise schema, step 1.
+-- Tutaira schema, step 1.
 -- Design rules from the brief:
 --   * Every learner and every content row carries a stage.
 --   * Stages, subjects, exam boards and courses are rows, not code, so a new

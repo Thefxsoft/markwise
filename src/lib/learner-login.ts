@@ -9,7 +9,7 @@ export const LOCKOUT_MINUTES = 15;
 // Child logins are Supabase users with an address nobody can receive mail at.
 // The child never sees it; they sign in with a username and PIN.
 export function learnerEmail(learnerId: string) {
-  const domain = process.env.LEARNER_EMAIL_DOMAIN ?? "learners.markwise.invalid";
+  const domain = process.env.LEARNER_EMAIL_DOMAIN ?? "learners.tutaira.invalid";
   return `${learnerId}@${domain}`;
 }
 

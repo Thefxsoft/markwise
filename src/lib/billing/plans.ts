@@ -8,29 +8,29 @@ export type Interval = "month" | "year" | "exam_pass";
 export const VOICE_MINUTES: Record<Plan, number> = { standard: 8 * 60, premium: 20 * 60 };
 
 export const PLAN_PRODUCTS: Record<string, { plan: Plan; interval: Exclude<Interval, "exam_pass"> }> = {
-  "markwise.standard.monthly": { plan: "standard", interval: "month" },
-  "markwise.standard.annual": { plan: "standard", interval: "year" },
-  "markwise.premium.monthly": { plan: "premium", interval: "month" },
-  "markwise.premium.annual": { plan: "premium", interval: "year" },
+  "tutaira.standard.monthly": { plan: "standard", interval: "month" },
+  "tutaira.standard.annual": { plan: "standard", interval: "year" },
+  "tutaira.premium.monthly": { plan: "premium", interval: "month" },
+  "tutaira.premium.annual": { plan: "premium", interval: "year" },
 };
 
 // One payment that runs to the end of the summer exams (EXAM_SEASON_END).
-export const EXAM_PASS_PRODUCT = "markwise.exampass";
+export const EXAM_PASS_PRODUCT = "tutaira.exampass";
 export const EXAM_PASS_PLAN: Plan = "standard";
 
 // App stores have no per-child pricing, so the 50% sibling discount is sold
 // as add-on subscriptions for 1, 2 or 3 extra children.
 export const EXTRA_CHILD_PRODUCTS: Record<string, number> = {
-  "markwise.extrachild.1.monthly": 1,
-  "markwise.extrachild.2.monthly": 2,
-  "markwise.extrachild.3.monthly": 3,
-  "markwise.extrachild.1.annual": 1,
-  "markwise.extrachild.2.annual": 2,
-  "markwise.extrachild.3.annual": 3,
+  "tutaira.extrachild.1.monthly": 1,
+  "tutaira.extrachild.2.monthly": 2,
+  "tutaira.extrachild.3.monthly": 3,
+  "tutaira.extrachild.1.annual": 1,
+  "tutaira.extrachild.2.annual": 2,
+  "tutaira.extrachild.3.annual": 3,
 };
 
 // Consumable: adds voice minutes to the month it is bought in.
-export const TOPUP_PRODUCTS: Record<string, number> = { "markwise.voice.5h": 5 * 60 };
+export const TOPUP_PRODUCTS: Record<string, number> = { "tutaira.voice.5h": 5 * 60 };
 
 export function examSeasonEnd(now = new Date()): Date {
   const configured = process.env.EXAM_SEASON_END; // e.g. 2027-06-30

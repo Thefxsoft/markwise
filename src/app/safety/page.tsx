@@ -1,7 +1,7 @@
 import { DownloadButtons } from "@/components/site/download";
 import { Section, SitePage } from "@/components/site/section";
 
-export const metadata = { title: "Safety and privacy · Markwise" };
+export const metadata = { title: "Safety and privacy · Tutaira" };
 
 export default function Safety() {
   return (

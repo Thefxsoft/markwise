@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "Markwise",
-    "slug": "markwise",
+    "name": "Tutaira",
+    "slug": "tutaira",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.markwise.app",
+      "bundleIdentifier": "com.tutaira.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -21,7 +21,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.markwise.app"
+      "package": "com.tutaira.app"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -32,7 +32,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Markwise uses the microphone so you can talk to your tutor in lessons. Recordings are turned into text and then deleted."
+          "microphonePermission": "Tutaira uses the microphone so you can talk to your tutor in lessons. Recordings are turned into text and then deleted."
         }
       ],
       [
@@ -43,7 +43,7 @@
       ],
       "expo-sharing"
     ],
-    "scheme": "markwise",
+    "scheme": "tutaira",
     "experiments": {
       "typedRoutes": true
     }

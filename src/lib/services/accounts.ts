@@ -143,7 +143,7 @@ export async function addChild(supabase: SupabaseClient, parentId: string, input
     email: learnerEmail(learner.id),
     email_confirm: true,
     password: crypto.randomUUID() + crypto.randomUUID(),
-    app_metadata: { markwise_role: "student", learner_id: learner.id },
+    app_metadata: { tutaira_role: "student", learner_id: learner.id },
   });
   const { error: linkError } = authUser?.user
     ? await admin.from("learners").update({ auth_user_id: authUser.user.id }).eq("id", learner.id)

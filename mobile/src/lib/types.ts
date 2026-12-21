@@ -1,4 +1,4 @@
-// Shapes returned by the Markwise API (/api/v1).
+// Shapes returned by the Tutaira API (/api/v1).
 
 export type Look = {
   shape: "round" | "circle" | "square" | "hexagon" | "drop" | "pill" | "leaf";

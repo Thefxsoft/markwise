@@ -7,7 +7,7 @@ import { Platform } from "react-native";
 import { api } from "./api";
 
 // Lesson reminders arrive as push notifications. The phone's token is sent to
-// Markwise so the scheduler can reach it; it is forgotten on sign-out.
+// Tutaira so the scheduler can reach it; it is forgotten on sign-out.
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),

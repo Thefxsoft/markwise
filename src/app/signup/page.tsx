@@ -3,7 +3,7 @@ import { OAuthButtons } from "@/components/oauth-buttons";
 import { Page } from "@/components/ui";
 import { SignupForm } from "./signup-form";
 
-export const metadata = { title: "Sign up · Markwise" };
+export const metadata = { title: "Sign up · Tutaira" };
 
 export default function SignupPage() {
   return (

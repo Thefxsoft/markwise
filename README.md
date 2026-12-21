@@ -1,4 +1,4 @@
-# Markwise
+# Tutaira
 
 A UK AI tutor for learners of every age. First release: GCSE Maths, AQA, web first.
 Built one step at a time from the product brief. **Done so far: steps 1 to 3: database schema and auth, content database and admin screens, and the text tutor.**
@@ -216,15 +216,15 @@ Payments go through Apple and Google, managed by RevenueCat. There's no Stripe.
 
 | Product id | What it is |
 | --- | --- |
-| `markwise.standard.monthly`, `.annual` | Standard: 8 voice hours a month. Yearly is 20% off. 14-day free trial as the store's introductory offer |
-| `markwise.premium.monthly`, `.annual` | Premium: 20 voice hours a month |
-| `markwise.exampass` | One payment (non-renewing). Standard until `EXAM_SEASON_END` |
-| `markwise.extrachild.{1,2,3}.monthly`, `.annual` | 1 to 3 extra children at half price. Each adds the plan's voice hours. Stores can't price per child, hence add-ons |
-| `markwise.voice.5h` | Consumable: 5 more voice hours for the current month |
+| `tutaira.standard.monthly`, `.annual` | Standard: 8 voice hours a month. Yearly is 20% off. 14-day free trial as the store's introductory offer |
+| `tutaira.premium.monthly`, `.annual` | Premium: 20 voice hours a month |
+| `tutaira.exampass` | One payment (non-renewing). Standard until `EXAM_SEASON_END` |
+| `tutaira.extrachild.{1,2,3}.monthly`, `.annual` | 1 to 3 extra children at half price. Each adds the plan's voice hours. Stores can't price per child, hence add-ons |
+| `tutaira.voice.5h` | Consumable: 5 more voice hours for the current month |
 
 On Google Play, subscriptions use one base plan each; `product:base-plan` ids are handled.
 
-**How it works.** The app logs in to RevenueCat with the Markwise account id. Every RevenueCat webhook, and the app straight after a purchase, makes the server re-read the customer from RevenueCat and recompute one `subscriptions` row per account (`src/lib/billing/state.ts`, unit tested). Lessons are allowed while trialing, active, in a billing grace period, or cancelled until the paid period ends. Children past the paid number of seats (oldest first) can't start lessons.
+**How it works.** The app logs in to RevenueCat with the Tutaira account id. Every RevenueCat webhook, and the app straight after a purchase, makes the server re-read the customer from RevenueCat and recompute one `subscriptions` row per account (`src/lib/billing/state.ts`, unit tested). Lessons are allowed while trialing, active, in a billing grace period, or cancelled until the paid period ends. Children past the paid number of seats (oldest first) can't start lessons.
 
 **Voice hours** are counted per calendar month (UK time) from lessons across the whole account, plus top-ups bought that month. When they run out, the voice endpoints return 402, and the app switches the lesson to typing.
 

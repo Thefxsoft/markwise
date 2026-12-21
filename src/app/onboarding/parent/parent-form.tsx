@@ -38,8 +38,8 @@ export function ParentForm() {
       <Card>
         <h2 className="text-base font-semibold">For your child to read</h2>
         <p className="mt-1 text-base text-slate-700">
-          Markwise is an AI tutor, not a person. It only knows your first name, your year and how your learning is
-          going. Your parent can read your lessons. Nobody else can talk to you on Markwise.{" "}
+          Tutaira is an AI tutor, not a person. It only knows your first name, your year and how your learning is
+          going. Your parent can read your lessons. Nobody else can talk to you on Tutaira.{" "}
           <Link href="/privacy/children" className="font-semibold text-indigo-800 underline" target="_blank">
             Read more
           </Link>

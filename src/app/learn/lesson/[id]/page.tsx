@@ -3,7 +3,7 @@ import type { Look } from "@/components/tutor/avatar";
 import { requireRole } from "@/lib/auth";
 import { LessonRoom } from "./lesson-room";
 
-export const metadata = { title: "Lesson · Markwise" };
+export const metadata = { title: "Lesson · Tutaira" };
 
 const FALLBACK_LOOK: Look = { shape: "circle", ears: "none", skin: "#4F46E5", accent: "#C7D2FE", eye: "#FFFFFF" };
 

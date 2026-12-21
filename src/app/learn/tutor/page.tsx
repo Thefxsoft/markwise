@@ -3,7 +3,7 @@ import { requireRole } from "@/lib/auth";
 import { loadTutorOptions } from "@/lib/learner/tutor";
 import { TutorPicker } from "./tutor-picker";
 
-export const metadata = { title: "Choose your tutor · Markwise" };
+export const metadata = { title: "Choose your tutor · Tutaira" };
 
 export default async function ChooseTutorPage() {
   const { supabase, user } = await requireRole("student", "adult");

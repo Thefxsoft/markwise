@@ -1,4 +1,4 @@
--- Markwise access rules.
+-- Tutaira access rules.
 -- Start from nothing: revoke Supabase's default table grants, then grant only
 -- what the browser needs. Row-level security is on for every table. Anything
 -- else (Stripe, the tutor, child logins) runs on the server with the service role.

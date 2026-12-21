@@ -12,7 +12,7 @@ describe("stateFromSubscriber", () => {
 
   it("reads a free trial of Standard", () => {
     const { state } = stateFromSubscriber(
-      { subscriptions: { "markwise.standard.monthly": { expires_date: future, purchase_date: past, period_type: "trial", store: "app_store" } } },
+      { subscriptions: { "tutaira.standard.monthly": { expires_date: future, purchase_date: past, period_type: "trial", store: "app_store" } } },
       now,
     );
     expect(state).toMatchObject({ plan: "standard", status: "trialing", trial_ends_at: future, voice_minutes_allowed: 480, store: "app_store" });
@@ -20,7 +20,7 @@ describe("stateFromSubscriber", () => {
   });
 
   it("keeps access to the end of a cancelled period, then stops", () => {
-    const sub = { subscriptions: { "markwise.premium.annual": { expires_date: future, purchase_date: past, unsubscribe_detected_at: past, store: "play_store" } } };
+    const sub = { subscriptions: { "tutaira.premium.annual": { expires_date: future, purchase_date: past, unsubscribe_detected_at: past, store: "play_store" } } };
     const { state } = stateFromSubscriber(sub, now);
     expect(state).toMatchObject({ plan: "premium", billing_interval: "year", status: "active", cancel_at_period_end: true });
     const later = new Date("2027-03-01T00:00:00Z");
@@ -31,7 +31,7 @@ describe("stateFromSubscriber", () => {
 
   it("ends access at once on a refund", () => {
     const { state } = stateFromSubscriber(
-      { subscriptions: { "markwise.standard.monthly": { expires_date: future, purchase_date: past, refunded_at: "2027-01-10T00:00:00Z" } } },
+      { subscriptions: { "tutaira.standard.monthly": { expires_date: future, purchase_date: past, refunded_at: "2027-01-10T00:00:00Z" } } },
       now,
     );
     expect(state?.status).toBe("canceled");
@@ -40,7 +40,7 @@ describe("stateFromSubscriber", () => {
 
   it("keeps access during a billing problem", () => {
     const { state } = stateFromSubscriber(
-      { subscriptions: { "markwise.standard.monthly": { expires_date: future, purchase_date: past, billing_issues_detected_at: past } } },
+      { subscriptions: { "tutaira.standard.monthly": { expires_date: future, purchase_date: past, billing_issues_detected_at: past } } },
       now,
     );
     expect(state?.status).toBe("past_due");
@@ -51,9 +51,9 @@ describe("stateFromSubscriber", () => {
     const { state } = stateFromSubscriber(
       {
         subscriptions: {
-          "markwise.premium.monthly": { expires_date: future, purchase_date: past },
-          "markwise.extrachild.2.monthly": { expires_date: future, purchase_date: past },
-          "markwise.extrachild.3.monthly": { expires_date: past, purchase_date: past },
+          "tutaira.premium.monthly": { expires_date: future, purchase_date: past },
+          "tutaira.extrachild.2.monthly": { expires_date: future, purchase_date: past },
+          "tutaira.extrachild.3.monthly": { expires_date: past, purchase_date: past },
         },
       },
       now,
@@ -62,17 +62,17 @@ describe("stateFromSubscriber", () => {
   });
 
   it("gives an exam pass until the end of the summer exams", () => {
-    const { state } = stateFromSubscriber({ non_subscriptions: { "markwise.exampass": [{ id: "t1", purchase_date: "2026-12-20T00:00:00Z", store: "app_store" }] } }, now);
+    const { state } = stateFromSubscriber({ non_subscriptions: { "tutaira.exampass": [{ id: "t1", purchase_date: "2026-12-20T00:00:00Z", store: "app_store" }] } }, now);
     expect(state).toMatchObject({ billing_interval: "exam_pass", status: "active", current_period_end: "2027-06-30T23:59:59.000Z", cancel_at_period_end: true });
   });
 
   it("reads Google Play product:base-plan ids", () => {
-    const { state } = stateFromSubscriber({ subscriptions: { "markwise.premium.monthly:monthly": { expires_date: future, purchase_date: past, store: "play_store" } } }, now);
-    expect(state).toMatchObject({ plan: "premium", product_id: "markwise.premium.monthly", store: "play_store" });
+    const { state } = stateFromSubscriber({ subscriptions: { "tutaira.premium.monthly:monthly": { expires_date: future, purchase_date: past, store: "play_store" } } }, now);
+    expect(state).toMatchObject({ plan: "premium", product_id: "tutaira.premium.monthly", store: "play_store" });
   });
 
   it("lists voice top-ups", () => {
-    const { topups } = stateFromSubscriber({ non_subscriptions: { "markwise.voice.5h": [{ id: "a", purchase_date: past }, { id: "b", purchase_date: now.toISOString() }] } }, now);
+    const { topups } = stateFromSubscriber({ non_subscriptions: { "tutaira.voice.5h": [{ id: "a", purchase_date: past }, { id: "b", purchase_date: now.toISOString() }] } }, now);
     expect(topups.map((t) => [t.store_transaction_id, t.minutes])).toEqual([
       ["a", 300],
       ["b", 300],

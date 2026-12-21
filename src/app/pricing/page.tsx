@@ -1,7 +1,7 @@
 import { DownloadButtons } from "@/components/site/download";
 import { Section, SitePage } from "@/components/site/section";
 
-export const metadata = { title: "Pricing · Markwise" };
+export const metadata = { title: "Pricing · Tutaira" };
 
 const plans = [
   { name: "Standard", price: "£24.99 a month", points: ["8 hours of voice lessons a month", "Unlimited lessons by typing", "Weekly report and full transcripts"] },

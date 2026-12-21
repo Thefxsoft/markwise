@@ -74,7 +74,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 // Plain email body. No adverts, no tracking pixels.
 export function reportEmail(r: WeeklyReport, forAdult: boolean) {
   const who = forAdult ? "Your" : `${r.firstName}'s`;
-  const subject = `${who} Markwise week: ${r.attendance.attended} of ${r.attendance.booked} lessons`;
+  const subject = `${who} Tutaira week: ${r.attendance.attended} of ${r.attendance.booked} lessons`;
   const score = (n: number | null) => (n === null ? "new" : `${n}`);
   const lines = [
     `${who} week starting ${r.weekStart}`,

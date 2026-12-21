@@ -3,7 +3,7 @@ import { Card, Page } from "@/components/ui";
 import { adminNames, DIFFICULTY_LABEL, KIND_LABEL } from "@/lib/admin/content";
 import { requireRole } from "@/lib/auth";
 
-export const metadata = { title: "Review queue · Markwise admin" };
+export const metadata = { title: "Review queue · Tutaira admin" };
 
 // Content waiting for a second teacher. Your own work is listed separately,
 // because you can't approve it. Safeguarding, reported mistakes and teacher-review flags are under Flags.

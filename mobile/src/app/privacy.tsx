@@ -20,11 +20,11 @@ export default function PrivacyScreen() {
     let file: File | null = null;
     try {
       const data = await api<object>("/api/v1/privacy/export");
-      file = new File(Paths.cache, `markwise-data-${new Date().toISOString().slice(0, 10)}.json`);
+      file = new File(Paths.cache, `tutaira-data-${new Date().toISOString().slice(0, 10)}.json`);
       if (file.exists) file.delete();
       file.create();
       file.write(JSON.stringify(data, null, 2));
-      await Sharing.shareAsync(file.uri, { mimeType: "application/json", dialogTitle: "Your Markwise data" });
+      await Sharing.shareAsync(file.uri, { mimeType: "application/json", dialogTitle: "Your Tutaira data" });
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -52,7 +52,7 @@ export default function PrivacyScreen() {
       <Card>
         <P bold>Download your data</P>
         <P muted>
-          One file with everything Markwise holds about your account{me.role === "parent" ? " and your children" : ""}: lessons, full transcripts, scores and
+          One file with everything Tutaira holds about your account{me.role === "parent" ? " and your children" : ""}: lessons, full transcripts, scores and
           reports. No audio is ever kept.
         </P>
         <Button label="Export my data" variant="secondary" busy={busy === "export"} onPress={() => void exportData()} />

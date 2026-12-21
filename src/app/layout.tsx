@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Markwise",
+  title: "Tutaira",
   description: "Spoken lessons with an AI tutor that follows your exam board.",
 };
 
@@ -17,7 +17,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <header className="border-b border-slate-200 bg-white">
           <div className="mx-auto flex max-w-md items-center justify-between px-5 py-3">
             <Link href="/" className="text-lg font-bold tracking-tight text-indigo-800">
-              Markwise
+              Tutaira
             </Link>
           </div>
         </header>

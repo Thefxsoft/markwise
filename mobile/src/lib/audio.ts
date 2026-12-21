@@ -37,7 +37,7 @@ export function useTurnRecorder() {
 
   const start = useCallback(async () => {
     const perm = await requestRecordingPermissionsAsync();
-    if (!perm.granted) throw new Error("Markwise needs the microphone for voice lessons. You can turn it on in Settings, or type instead.");
+    if (!perm.granted) throw new Error("Tutaira needs the microphone for voice lessons. You can turn it on in Settings, or type instead.");
     await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
     chunks.current = [];
     bytes.current = 0;

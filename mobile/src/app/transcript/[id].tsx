@@ -5,7 +5,7 @@ import type { Turn } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 
 type LessonDetail = { lesson: { summary: string | null; started_at: string | null }; turns: Turn[] };
-const WHO: Record<string, string> = { learner: "Learner", tutor: "Tutor", system: "Markwise" };
+const WHO: Record<string, string> = { learner: "Learner", tutor: "Tutor", system: "Tutaira" };
 
 // The full text transcript of one lesson. No audio is ever kept.
 export default function Transcript() {

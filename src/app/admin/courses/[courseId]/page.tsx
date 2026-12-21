@@ -7,7 +7,7 @@ import { TARGETS } from "@/lib/admin/content";
 import { requireRole } from "@/lib/auth";
 import { saveTopic } from "../../content-actions";
 
-export const metadata = { title: "Course · Markwise admin" };
+export const metadata = { title: "Course · Tutaira admin" };
 
 type Completeness = {
   topic_id: string;

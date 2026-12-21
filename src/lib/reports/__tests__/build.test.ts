@@ -41,7 +41,7 @@ describe("buildReport", () => {
   it("writes to adults directly", () => {
     const r = buildReport({ ...base, forAdult: true, lessons: [] });
     expect(r.tip).toMatch(/^Explain Algebra out loud/);
-    expect(reportEmail(r, true).subject).toBe("Your Markwise week: 0 of 0 lessons");
+    expect(reportEmail(r, true).subject).toBe("Your Tutaira week: 0 of 0 lessons");
   });
   it("escapes the email", () => {
     const r = buildReport({ ...base, firstName: "<b>" });

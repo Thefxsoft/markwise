@@ -7,7 +7,7 @@ import { DIFFICULTY_LABEL, KIND_LABEL } from "@/lib/admin/content";
 import { requireRole } from "@/lib/auth";
 import { addPrerequisite, removePrerequisite, saveTopic } from "../../content-actions";
 
-export const metadata = { title: "Topic · Markwise admin" };
+export const metadata = { title: "Topic · Tutaira admin" };
 
 export default async function TopicPage({ params }: PageProps<"/admin/topics/[topicId]">) {
   const { topicId } = await params;

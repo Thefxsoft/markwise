@@ -3,7 +3,7 @@ import { Page } from "@/components/ui";
 import { getSession, homeFor } from "@/lib/auth";
 import { ParentForm } from "./parent-form";
 
-export const metadata = { title: "Set up a parent account · Markwise" };
+export const metadata = { title: "Set up a parent account · Tutaira" };
 
 export default async function ParentOnboardingPage() {
   const { user, role } = await getSession();

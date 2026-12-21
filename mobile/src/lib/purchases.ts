@@ -11,7 +11,7 @@ export const purchasesAvailable = () => !!KEY && (Platform.OS === "ios" || Platf
 
 let configuredFor: string | null = null;
 
-// Purchases are recorded against the Markwise account id, which the server
+// Purchases are recorded against the Tutaira account id, which the server
 // uses to unlock lessons.
 export async function ensurePurchases(accountId: string) {
   if (!purchasesAvailable()) throw new Error("Purchases aren't set up in this version of the app yet.");
@@ -32,10 +32,10 @@ const id = (p: PurchasesPackage) => p.product.identifier.split(":")[0];
 
 export function kindOf(p: PurchasesPackage): Kind | null {
   const i = id(p);
-  if (/^markwise\.(standard|premium)\.(monthly|annual)$/.test(i)) return "plan";
-  if (i === "markwise.exampass") return "exam_pass";
-  if (i.startsWith("markwise.extrachild.")) return "extra_child";
-  if (i.startsWith("markwise.voice.")) return "topup";
+  if (/^tutaira\.(standard|premium)\.(monthly|annual)$/.test(i)) return "plan";
+  if (i === "tutaira.exampass") return "exam_pass";
+  if (i.startsWith("tutaira.extrachild.")) return "extra_child";
+  if (i.startsWith("tutaira.voice.")) return "topup";
   return null;
 }
 
@@ -74,14 +74,14 @@ export async function manageSubscription() {
 export const label = (p: PurchasesPackage) => {
   const i = id(p);
   const names: Record<string, string> = {
-    "markwise.standard.monthly": "Standard, monthly",
-    "markwise.standard.annual": "Standard, yearly (20% off)",
-    "markwise.premium.monthly": "Premium, monthly",
-    "markwise.premium.annual": "Premium, yearly (20% off)",
-    "markwise.exampass": "Exam pass, to the end of the summer exams",
-    "markwise.voice.5h": "5 more voice hours this month",
+    "tutaira.standard.monthly": "Standard, monthly",
+    "tutaira.standard.annual": "Standard, yearly (20% off)",
+    "tutaira.premium.monthly": "Premium, monthly",
+    "tutaira.premium.annual": "Premium, yearly (20% off)",
+    "tutaira.exampass": "Exam pass, to the end of the summer exams",
+    "tutaira.voice.5h": "5 more voice hours this month",
   };
-  const extra = i.match(/^markwise\.extrachild\.(\d)\.(monthly|annual)$/);
+  const extra = i.match(/^tutaira\.extrachild\.(\d)\.(monthly|annual)$/);
   const name = names[i] ?? (extra ? `${extra[1]} extra ${extra[1] === "1" ? "child" : "children"}, ${extra[2] === "annual" ? "yearly" : "monthly"} (50% off)` : p.product.title);
   return `${name}: ${p.product.priceString}`;
 };

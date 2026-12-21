@@ -20,7 +20,7 @@ export async function alertSafeguardingLead(flagId: string) {
     console.error("SAFEGUARDING_EMAIL is not set: safeguarding flag", flagId, "was raised with nobody emailed");
     return false;
   }
-  return sendEmail(to, leadEmail("Markwise: safeguarding flag to review", "A lesson was stopped and a safeguarding flag needs review within one working day.", flagId));
+  return sendEmail(to, leadEmail("Tutaira: safeguarding flag to review", "A lesson was stopped and a safeguarding flag needs review within one working day.", flagId));
 }
 
 // Run by the scheduler: a second email once a safeguarding flag passes its deadline.
@@ -40,7 +40,7 @@ export async function escalateOverdueFlags(admin: SupabaseClient, now: Date) {
     if (!claimed?.length) continue;
     const to = process.env.SAFEGUARDING_EMAIL;
     if (to) {
-      await sendEmail(to, leadEmail("Markwise: OVERDUE safeguarding flag", "A safeguarding flag has passed its one-working-day review deadline.", f.id)).catch((e) =>
+      await sendEmail(to, leadEmail("Tutaira: OVERDUE safeguarding flag", "A safeguarding flag has passed its one-working-day review deadline.", f.id)).catch((e) =>
         console.error("escalation email failed", e),
       );
       sent++;
@@ -67,12 +67,12 @@ export async function notifyParentOfFlag(admin: SupabaseClient, flagId: string) 
   const date = when ? new Date(when).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Europe/London" }) : "recently";
   // Placeholder wording until the safeguarding adviser signs it off.
   const text = [
-    `Something ${learner.first_name} said in a Markwise lesson on ${date} raised a concern, so the AI tutor paused the lesson and showed them where to get help.`,
-    "A trained member of our team has reviewed it. You can read the full lesson transcript in the Markwise app.",
+    `Something ${learner.first_name} said in a Tutaira lesson on ${date} raised a concern, so the AI tutor paused the lesson and showed them where to get help.`,
+    "A trained member of our team has reviewed it. You can read the full lesson transcript in the Tutaira app.",
     "If you think your child is in immediate danger, call 999. For advice, you can contact the NSPCC helpline on 0808 800 5000.",
   ].join("\n\n");
   const sent = await sendEmail(email, {
-    subject: `About ${learner.first_name}'s Markwise lesson`,
+    subject: `About ${learner.first_name}'s Tutaira lesson`,
     text,
     html: text.split("\n\n").map((p) => `<p>${esc(p)}</p>`).join(""),
   });
