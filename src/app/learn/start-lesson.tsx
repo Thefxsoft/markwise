@@ -6,7 +6,7 @@ import { startLesson } from "./lesson/actions";
 export function StartLesson() {
   return (
     <ActionForm action={startLesson}>
-      <SubmitButton pendingText="Starting your lesson…">Start a text lesson</SubmitButton>
+      <SubmitButton pendingText="Starting your lesson…">Start a lesson</SubmitButton>
     </ActionForm>
   );
 }
