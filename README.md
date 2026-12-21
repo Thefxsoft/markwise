@@ -17,6 +17,27 @@ In Next.js 16 middleware is called proxy: see `src/proxy.ts`.
 5. `npm install && npm run dev`.
 6. To make someone an admin, insert their user id into `public.admins` from the SQL editor.
 
+### What's needed before real families use it
+
+| Account or key | Used for | Setting |
+| --- | --- | --- |
+| Supabase project (London) | Database, sign-in | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` |
+| Anthropic API key | Tutor and moderation | `ANTHROPIC_API_KEY`; run `npm run eval:tutor` once it's set |
+| Google Cloud project with Speech-to-Text and Text-to-Speech | Voice lessons | `GOOGLE_CLOUD_CREDENTIALS` |
+| Vercel (Pro, for the every-minute scheduler) in `lhr1` | Hosting the API, admin and website | `CRON_SECRET`, `NEXT_PUBLIC_SITE_URL` |
+| Resend, with a verified sending domain | Weekly reports and safeguarding emails | `RESEND_API_KEY`, `EMAIL_FROM`, `SAFEGUARDING_EMAIL` |
+| Expo account (EAS) | App builds and push notifications | `EXPO_ACCESS_TOKEN`, plus the EAS project id in `mobile/app.json` |
+| Apple Developer Program (£79 a year) and Google Play Console ($25 once) | Publishing the apps and in-app purchases | Create the products listed in step 9 |
+| RevenueCat | Subscriptions across both stores | `REVENUECAT_SECRET_KEY`, `REVENUECAT_WEBHOOK_AUTH`, and in the app `EXPO_PUBLIC_REVENUECAT_IOS_KEY`, `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` |
+
+Also from the brief's safety checklist, before any child uses it: the data protection impact assessment, ICO registration, a solicitor's review of the terms and notices (including how long safeguarding records are kept), a safeguarding adviser to sign off the safeguarding script and the parent email wording, and a named safeguarding lead.
+
+**Not built yet:**
+- Sign in with Apple and Google inside the app (the website supports them).
+- Text-message reminders to parents through Twilio.
+- Bank holidays in review deadlines.
+- Teacher-written content: about 20 topics are needed for the prototype.
+
 ## How accounts work
 
 | Who | How they sign in | What they hold |
