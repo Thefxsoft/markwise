@@ -130,6 +130,12 @@ The apps are the main product. They sign in with Supabase auth and call `/api/v1
 | `GET`, `PUT /api/v1/learners/{id}/schedule` | parent, adult (GET: learner too) | weekly lesson times and booked lessons |
 | `POST /api/v1/lessons/{id}/move` | parent, adult | move a missed lesson once, within the week |
 | `POST`, `DELETE /api/v1/push-tokens` | anyone signed in | register or forget this phone for reminders |
+| `GET /api/v1/learners/{id}/progress` | parent, adult, learner | every topic in the course with its current score |
+| `PUT /api/v1/learners/{id}/topics/{topicId}` | parent, adult, learner | `{ notCoveredYet }`: skip a topic not taught at school yet |
+| `GET /api/v1/learners/{id}/lessons` | parent, adult, learner | lesson history, newest first (`?before=` pages back) |
+| `POST /api/v1/learners/{id}/reset` | parent, adult | reset the learning profile; the quiz starts again, transcripts are kept |
+| `PUT /api/v1/learners/{id}/pin` | parent | set a child's new PIN |
+| `GET /api/v1/reports`, `/reports/{id}` | parent, adult | weekly reports sent to this account |
 
 Errors come back as `{ "error": "<message to show>" }` with a 4xx or 5xx status.
 
@@ -146,6 +152,13 @@ Errors come back as `{ "error": "<message to show>" }` with a 4xx or 5xx status.
 - **Starting a booked lesson**: from 15 minutes before its start until its end, "Start a lesson" uses the booking. At other times it's an extra lesson.
 - **Moving a missed lesson**: once, to a later time in the same week (Monday to Sunday), enforced in the database.
 - **Push notifications**: the app registers its Expo push token (`push_tokens`); messages go through Expo's push service and carry no learning data. Text messages to parents (Twilio) aren't built yet.
+
+## Dashboards and the weekly report (step 7)
+
+- Every Sunday from 5pm UK time the scheduler builds a report for each learner for the week starting the Monday before (`src/lib/reports/`). It goes to the parent for a child, or to the adult learner, by email (Resend, `RESEND_API_KEY` and `EMAIL_FROM`) and as a push notification, and is kept in `weekly_reports` for the archive. Each week is claimed by inserting its row first, so a report is never sent twice.
+- The report has: lessons attended out of booked and minutes, topics practised with the score before and after the week, the two strongest and two weakest topics, recurring mistakes in plain English, what next week covers, and one tip for the parent.
+- Before and after scores come from `question_attempts.score_after`, the topic score straight after each answer.
+- In the app, a parent opens each child's dashboard for this week's lessons, progress by topic, lesson history with full transcripts, the reports archive, a new PIN and a profile reset. Adults get the same from their home screen; children see their own progress.
 
 ## Tests
 

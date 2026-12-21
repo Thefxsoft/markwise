@@ -54,6 +54,15 @@ export type AttemptInput = {
 // scores are the starting point, so practice after a gap counts from where the
 // learner really is.
 export async function recordAttempt(admin: SupabaseClient, a: AttemptInput): Promise<number> {
+  const { data: current } = await admin
+    .from("mastery")
+    .select("score, last_practised_at, recurring_mistake_ids")
+    .eq("learner_id", a.learnerId)
+    .eq("topic_id", a.topicId)
+    .maybeSingle();
+  const from = current ? effectiveScore(current.score, current.last_practised_at) : 0;
+  const score = nextScore(from, a.outcome);
+
   const { error } = await admin.from("question_attempts").insert({
     learner_id: a.learnerId,
     topic_id: a.topicId,
@@ -66,17 +75,9 @@ export async function recordAttempt(admin: SupabaseClient, a: AttemptInput): Pro
     seconds: a.seconds === null ? null : Math.min(3600, Math.max(0, Math.round(a.seconds))),
     mistake_item_id: a.mistakeItemId ?? null,
     explanation_style: a.explanationStyle ?? null,
+    score_after: score,
   });
   if (error) throw error;
-
-  const { data: current } = await admin
-    .from("mastery")
-    .select("score, last_practised_at, recurring_mistake_ids")
-    .eq("learner_id", a.learnerId)
-    .eq("topic_id", a.topicId)
-    .maybeSingle();
-  const from = current ? effectiveScore(current.score, current.last_practised_at) : 0;
-  const score = nextScore(from, a.outcome);
 
   let recurring: string[] = current?.recurring_mistake_ids ?? [];
   if (a.mistakeItemId && !recurring.includes(a.mistakeItemId)) {

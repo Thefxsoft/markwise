@@ -51,3 +51,43 @@ export type Catalogue = { stages: Stage[]; courses: Course[] };
 export type Turn = { seq?: number; speaker: string; text: string };
 export type Helpline = { name: string; contact: string; note: string };
 export type TurnResult = { tutorText: string; ended: boolean; safeguarding?: { helplines: Helpline[] } | null };
+
+export type TopicProgress = {
+  topicId: string;
+  specRef: string;
+  title: string;
+  score: number | null;
+  notCoveredYet: boolean;
+  lastPractisedAt: string | null;
+};
+export type Progress = {
+  course: string | null;
+  tier: string | null;
+  currentGrade: string | null;
+  targetGrade: string | null;
+  overall: number | null;
+  topics: TopicProgress[];
+};
+export type LessonSummary = {
+  id: string;
+  status: string;
+  mode: "voice" | "text";
+  scheduledFor: string | null;
+  startedAt: string | null;
+  endedAt: string | null;
+  minutes: number;
+  summary: string | null;
+  confidence: number | null;
+};
+export type ReportListItem = { id: string; learnerId: string; firstName: string; weekStart: string };
+export type WeeklyReport = {
+  weekStart: string;
+  firstName: string;
+  attendance: { attended: number; booked: number; minutes: number };
+  topics: { title: string; before: number | null; after: number | null }[];
+  strongest: string[];
+  weakest: string[];
+  recurringMistakes: string[];
+  nextWeek: { topics: string[]; lessonsBooked: number };
+  tip: string;
+};
