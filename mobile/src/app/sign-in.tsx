@@ -1,9 +1,13 @@
 import { router } from "expo-router";
-import { useState } from "react";
-import { Button, Field, Notice, P, Screen } from "@/components/ui";
+import * as AppleAuthentication from "expo-apple-authentication";
+import { useEffect, useState } from "react";
+import { View } from "react-native";
+import { Button, colours, Field, Notice, P, Screen } from "@/components/ui";
+import { errorText } from "@/lib/api";
+import { appleAvailable, signInWithApple, signInWithGoogle } from "@/lib/social-sign-in";
 import { supabase } from "@/lib/supabase";
 
-// Email and password for parents and adult learners.
+// Email and password, Apple or Google, for parents and adult learners.
 export default function SignIn() {
   const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState("");
@@ -11,6 +15,19 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const [apple, setApple] = useState(false);
+  useEffect(() => {
+    void appleAvailable().then(setApple);
+  }, []);
+
+  const social = async (run: () => Promise<"ok" | "cancelled">) => {
+    setError(null);
+    try {
+      if ((await run()) === "ok") router.replace("/");
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
 
   const submit = async () => {
     setBusy(true);
@@ -34,6 +51,21 @@ export default function SignIn() {
 
   return (
     <Screen title={mode === "in" ? "Sign in" : "Create an account"}>
+      {apple ? (
+        <AppleAuthentication.AppleAuthenticationButton
+          buttonType={mode === "in" ? AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN : AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+          buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+          cornerRadius={12}
+          style={{ height: 52 }}
+          onPress={() => void social(signInWithApple)}
+        />
+      ) : null}
+      <Button label="Continue with Google" variant="secondary" onPress={() => void social(signInWithGoogle)} />
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View style={{ flex: 1, height: 1, backgroundColor: colours.line }} />
+        <P muted>or with email</P>
+        <View style={{ flex: 1, height: 1, backgroundColor: colours.line }} />
+      </View>
       <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" />
       <Field
         label="Password"

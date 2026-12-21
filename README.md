@@ -33,8 +33,6 @@ In Next.js 16 middleware is called proxy: see `src/proxy.ts`.
 Also from the brief's safety checklist, before any child uses it: the data protection impact assessment, ICO registration, a solicitor's review of the terms and notices (including how long safeguarding records are kept), a safeguarding adviser to sign off the safeguarding script and the parent email wording, and a named safeguarding lead.
 
 **Not built yet:**
-- Sign in with Apple and Google inside the app (the website supports them).
-- Text-message reminders to parents through Twilio.
 - Bank holidays in review deadlines.
 - Teacher-written content: about 20 topics are needed for the prototype.
 
@@ -244,6 +242,11 @@ Settings: `REVENUECAT_SECRET_KEY`, `REVENUECAT_WEBHOOK_AUTH`, `EXAM_SEASON_END`,
 
 - **Website.** The website is now an information site that sends families to the apps. Pages: `/`, `/how-it-works`, `/pricing` and `/safety`, plus the terms and privacy notices. The download buttons use `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL`, and show "coming soon" until those are set. Teachers sign in from "Teacher login" in the footer to reach `/admin`. The older web learner and parent screens are still in the code but no longer linked.
 - **Break reminder.** The app counts continuous use. After the stage's `break_after_minutes` (45, or 20 for primary) it asks the learner to take a short break. Ten minutes away from the app counts as a break.
+
+## Sign in with Apple and Google, and text reminders
+
+- **Apple and Google sign-in in the app** (parents and adults only). Apple uses the native sheet on iPhone, and Supabase checks its token with a one-time nonce. Google opens a secure browser sheet and returns a one-time code (PKCE). In Supabase Auth, turn on both providers and add `tutaira://auth-callback` to the redirect URLs. The app's bundle id `com.tutaira.app` needs Sign in with Apple enabled in the Apple Developer portal.
+- **Text reminders** (optional). A parent or adult can add their UK mobile in the app's "Text reminders" screen. They then get a text 10 minutes before each child's lesson, and one if the child hasn't joined after 5 minutes. Messages go through Twilio (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and either `TWILIO_MESSAGING_SERVICE_SID` or `TWILIO_FROM`). Nothing is sent until those are set. Only the account holder's own number is ever stored, never a child's.
 
 ## Tests
 

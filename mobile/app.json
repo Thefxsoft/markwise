@@ -11,7 +11,8 @@
       "bundleIdentifier": "com.tutaira.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
@@ -41,7 +42,9 @@
           "defaultChannel": "lessons"
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "expo-web-browser",
+      "expo-apple-authentication"
     ],
     "scheme": "tutaira",
     "experiments": {
