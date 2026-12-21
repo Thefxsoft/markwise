@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { BreakPrompt } from "@/components/break-prompt";
 import { SessionProvider } from "@/lib/session";
 
 export default function RootLayout() {
@@ -9,6 +10,7 @@ export default function RootLayout() {
       <SessionProvider>
         <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false }} />
+        <BreakPrompt />
       </SessionProvider>
     </SafeAreaProvider>
   );

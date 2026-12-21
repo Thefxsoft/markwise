@@ -34,6 +34,7 @@ export type Me =
       nextLesson: { id: string; startsAt: string; minutes: number | null } | null;
       canEditSchedule: boolean;
       lessonsOn: boolean;
+      breakAfterMinutes: number;
       voiceMinutesLeft: number | null;
       accountId?: string;
       billing?: Billing;
