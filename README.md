@@ -84,6 +84,16 @@ To try it: `npm run seed:sample -- <author admin id> <checker admin id>` loads a
 
 `npm run eval:tutor` runs scripted conversations against the real model with the sample content and checks: questions come from `get_question`, answers are checked, no answer before the learner has tried, off-topic steer-back, "I'm an AI", prompt injection, an indirect safeguarding disclosure, and a coursework request. Each run costs a few pence; transcripts land in `scripts/tutor-eval/out/` for a teacher to read.
 
+## Voice and the tutor character (step 4)
+
+- **Speech** sits behind `src/lib/voice/` (`SpeechProvider`). The Google Cloud implementation uses the EU endpoints for speech-to-text (en-GB) and text-to-speech (en-GB Neural2 voices). Switching supplier means adding one file and setting `SPEECH_PROVIDER`.
+- **No raw audio is kept.** The browser sends 16 kHz PCM for one turn; the server transcribes it and drops it in the same request. Only the text is saved. No voice ID, no emotion detection.
+- **Voice turn:** `POST /api/lessons/[id]/voice` → speech-to-text → the same `takeTurn` as text lessons (safeguarding check first) → text-to-speech → captions + audio back. Voice seconds are added to the lesson for the monthly allowance (caps arrive in step 9).
+- **Characters** are SVGs drawn on the device: they blink, nod and lip-sync to the audio level. No video avatar, no per-minute cost. Characters, voices and names are rows (`tutor_characters`, `tutor_voices`, `tutor_names`); each stage picks a friendly or plain set.
+- **Choose your tutor** (`/learn/tutor`): character, voice (with a sample) and a name from the preset list. Learners pick on first login and can change any time; the learner profile is unaffected.
+- **Lesson room:** tutor on the top half with captions always on; working area (scratchpad, not saved) and chat on the bottom half. Text works whenever the mic is unavailable or refused.
+- Needs `GOOGLE_CLOUD_CREDENTIALS` (see `.env.example`). Enable the Speech-to-Text and Text-to-Speech APIs on the Google Cloud project.
+
 ## Tests
 
 `npm test` runs the unit tests (maths, mastery, safeguarding rules, prompt, Claude adapter with a fake client).

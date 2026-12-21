@@ -7,3 +7,14 @@
 body {
   font-family: var(--font-sans);
 }
+
+/* Tutor character nod: replayed by changing the element's key. */
+@keyframes tutor-nod {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(4deg) translateY(3px); }
+  60% { transform: rotate(-1deg); }
+}
+.tutor-nod { animation: tutor-nod 0.7s ease-in-out 1; }
+@media (prefers-reduced-motion: reduce) {
+  .tutor-nod { animation: none; }
+}

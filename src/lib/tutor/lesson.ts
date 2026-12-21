@@ -118,7 +118,7 @@ export async function takeTurn(
   userId: string,
   lessonId: string,
   learnerText: string,
-  opts: { opening?: boolean; llm?: TutorLLM } = {},
+  opts: { opening?: boolean; llm?: TutorLLM; voiceSeconds?: number } = {},
 ): Promise<TurnResult> {
   const admin = createAdminClient();
   const learner = await loadLearnerForUser(admin, userId);
@@ -128,7 +128,7 @@ export async function takeTurn(
 
   const { data: lesson } = await admin
     .from("lessons")
-    .select("id, learner_id, enrolment_id, stage_code, status, started_at, planned_topic_ids, used_question_ids, input_tokens, output_tokens, cost_pence")
+    .select("id, learner_id, enrolment_id, stage_code, status, started_at, planned_topic_ids, used_question_ids, input_tokens, output_tokens, cost_pence, voice_seconds")
     .eq("id", lessonId)
     .maybeSingle();
   if (!lesson || lesson.learner_id !== learner.id) throw new LessonError("Lesson not found.");
@@ -208,6 +208,7 @@ export async function takeTurn(
     input_tokens: lesson.input_tokens + response.usage.inputTokens + response.usage.cacheReadTokens + response.usage.cacheWriteTokens,
     output_tokens: lesson.output_tokens + response.usage.outputTokens,
     cost_pence: Number(lesson.cost_pence) + cost,
+    ...(opts.voiceSeconds ? { mode: "voice", voice_seconds: lesson.voice_seconds + Math.ceil(opts.voiceSeconds) } : {}),
   };
 
   if (response.stoppedBy === "safeguarding") {
@@ -322,4 +323,17 @@ async function buildPromptForLesson(
       explanationStyle: (profile?.explanation_style as string | null) ?? null,
     },
   });
+}
+
+// Voice time counts against the monthly allowance (enforced in build step 9).
+export async function addVoiceSeconds(lessonId: string, seconds: number) {
+  if (seconds <= 0) return;
+  const admin = createAdminClient();
+  const { data } = await admin.from("lessons").select("voice_seconds").eq("id", lessonId).single();
+  if (data) {
+    await admin
+      .from("lessons")
+      .update({ mode: "voice", voice_seconds: data.voice_seconds + Math.ceil(seconds) })
+      .eq("id", lessonId);
+  }
 }
