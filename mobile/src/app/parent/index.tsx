@@ -30,6 +30,7 @@ export default function ParentHome() {
       ))}
       {me.children.length ? <Button label="Weekly reports" variant="secondary" onPress={() => router.push("/reports")} /> : null}
       <Button label="Plan and billing" variant="secondary" onPress={() => router.push("/billing")} />
+      <Button label="Text reminders" variant="secondary" onPress={() => router.push("/texts")} />
       <Button label="Privacy and your data" variant="secondary" onPress={() => router.push("/privacy")} />
       {me.children.length < 4 ? <Button label="Add a child" onPress={() => router.push("/parent/add-child")} /> : null}
       <P muted>Your child signs in on their own phone or tablet with their username and PIN. Choose &quot;I&apos;m a student&quot; on the first screen.</P>

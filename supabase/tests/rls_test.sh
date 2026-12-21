@@ -178,6 +178,12 @@ bad "top-up counted once"               service_role - "insert into public.voice
 eq  "voice used this month" 0           service_role - "select public.voice_seconds_this_month('$P1')"
 bad "clients cannot call usage function" authenticated $P1 "select public.voice_seconds_this_month('$P1')"
 
+# --- text reminders ------------------------------------------------------------
+ok  "parent turns on texts"             authenticated $P1 "update public.accounts set sms_phone='+447700900123', sms_reminders=true where id='$P1'"
+bad "texts need a UK mobile number"     authenticated $P1 "update public.accounts set sms_phone='12345' where id='$P1'"
+bad "texts on without a number"         authenticated $P2 "update public.accounts set sms_reminders=true where id='$P2'"
+eq  "cannot change another's number" 0  authenticated $P2 "with u as (update public.accounts set sms_phone='+447700900999' where id='$P1' returning 1) select count(*) from u"
+
 # --- scheduling (step 6) -----------------------------------------------------
 ok  "child registers a phone"           authenticated $C1 "insert into public.push_tokens (user_id, token, platform) values ('$C1', 'ExponentPushToken[c1]', 'ios')"
 bad "cannot register a phone for others" authenticated $C1 "insert into public.push_tokens (user_id, token, platform) values ('$P1', 'ExponentPushToken[x]', 'ios')"

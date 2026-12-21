@@ -29,7 +29,8 @@ const secureStorage = {
 };
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-  auth: { storage: secureStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
+  // PKCE: Google sign-in returns a one-time code to the app, never tokens in a URL.
+  auth: { storage: secureStorage, autoRefreshToken: true, persistSession: true, detectSessionInUrl: false, flowType: "pkce" },
 });
 
 // Refresh tokens only while the app is open.

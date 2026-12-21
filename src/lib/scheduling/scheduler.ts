@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendWeeklyReports } from "@/lib/reports/server";
+import { textAccountHolder } from "./sms";
 import { escalateOverdueFlags } from "@/lib/safety/notify";
 import { deleteExpiredAccounts } from "@/lib/services/privacy";
 import { pushToUsers } from "./push";
@@ -102,6 +103,10 @@ export async function sendReminders(admin: SupabaseClient, now = new Date()) {
       body: l.stages?.parent_starts_session ? `${l.first_name}'s lesson starts at ${at}.` : `Your lesson starts at ${at}. Tap to get ready.`,
       data: { lessonId: lesson.id, kind: "reminder" },
     }).catch((e) => console.error("reminder push failed", e));
+    // Parents who turned on texts get one too, for each child's lesson.
+    if (!l.is_account_holder) {
+      await textAccountHolder(admin, l.account_id, `Tutaira: ${l.first_name}'s lesson starts at ${at}.`).catch((e) => console.error("reminder text failed", e));
+    }
     sent++;
   }
   return sent;
@@ -133,6 +138,9 @@ export async function alertNoShows(admin: SupabaseClient, now = new Date()) {
       body: `Their ${londonLabel(new Date(lesson.scheduled_for))} lesson started 5 minutes ago.`,
       data: { lessonId: lesson.id, kind: "no_show" },
     }).catch((e) => console.error("no-show push failed", e));
+    await textAccountHolder(admin, l.account_id, `Tutaira: ${l.first_name} hasn't joined their ${londonLabel(new Date(lesson.scheduled_for))} lesson yet.`).catch((e) =>
+      console.error("no-show text failed", e),
+    );
     sent++;
   }
   return sent;
