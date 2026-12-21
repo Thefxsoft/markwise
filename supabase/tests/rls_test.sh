@@ -90,11 +90,40 @@ bad "parent cannot add course"          authenticated $P1 "insert into public.co
 ok  "admin adds topic"                  authenticated $ADM "insert into public.topics (course_id, stage_code, spec_ref, title, status) values ($COURSE, 'primary', 'N1', 'Ordering numbers', 'live')"
 eq  "topic stage comes from course" gcse authenticated $ADM "select stage_code from public.topics where spec_ref='N1'"
 TOPIC="(select id from public.topics where spec_ref='N1')"
-bad "question cannot go live unchecked" authenticated $ADM "insert into public.questions (topic_id, stage_code, difficulty, body, answer, solution, marks, status) values ($TOPIC, 'gcse', 'easy', 'q', 'a', 's', 1, 'live')"
-bad "author cannot check own question"  authenticated $ADM "insert into public.questions (topic_id, stage_code, difficulty, body, answer, solution, marks, status, author_id, checker_id, checked_at) values ($TOPIC, 'gcse', 'easy', 'q', 'a', 's', 1, 'live', '$ADM', '$ADM', now())"
-ok  "second checker makes it live"      authenticated $ADM "insert into public.questions (topic_id, stage_code, difficulty, body, answer, solution, marks, status, author_id, checker_id, checked_at) values ($TOPIC, 'gcse', 'easy', 'q', 'a', 's', 1, 'live', '$P2', '$ADM', now())"
+bad "question cannot go live unchecked" service_role - "insert into public.questions (topic_id, stage_code, difficulty, body, answer, solution, marks, status) values ($TOPIC, 'gcse', 'easy', 'q', 'a', 's', 1, 'live')"
+bad "author cannot check own question"  service_role - "insert into public.questions (topic_id, stage_code, difficulty, body, answer, solution, marks, status, author_id, checker_id, checked_at) values ($TOPIC, 'gcse', 'easy', 'q', 'a', 's', 1, 'live', '$ADM', '$ADM', now())"
+ok  "import with second checker is live"  service_role - "insert into public.questions (topic_id, stage_code, difficulty, body, answer, solution, marks, status, author_id, checker_id, checked_at) values ($TOPIC, 'gcse', 'easy', 'q', 'a', 's', 1, 'live', '$P2', '$ADM', now())"
 eq  "child cannot see questions" 0      authenticated $C1 "select count(*) from public.questions"
 eq  "child sees live topic titles" 1    authenticated $C1 "select count(*) from public.topics"
+
+# --- step 2: content review workflow ------------------------------------------
+ADM2=99999999-9999-9999-9999-999999999999
+$PSQL -qtA -v ON_ERROR_STOP=1 >/dev/null <<SQL
+insert into auth.users (id, email) values ('$ADM2','admin2@example.com');
+insert into public.admins (user_id) values ('$ADM2');
+SQL
+Q=aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
+ok  "teacher drafts a question"          authenticated $ADM "insert into public.questions (id, topic_id, stage_code, difficulty, body, answer, solution, marks, status, author_id) values ('$Q', $TOPIC, 'gcse', 'medium', 'Order 3, 1, 2', '1, 2, 3', 'Smallest first', 1, 'live', '$ADM2')"
+eq  "new content is a draft by its writer" "draft $ADM" authenticated $ADM "select status || ' ' || author_id from public.questions where id='$Q'"
+bad "draft cannot jump to live"          authenticated $ADM2 "update public.questions set status='live' where id='$Q'"
+ok  "author submits for review"          authenticated $ADM "update public.questions set status='in_review' where id='$Q'"
+bad "author cannot approve own"          authenticated $ADM "update public.questions set status='live' where id='$Q'"
+bad "cannot approve while editing"       authenticated $ADM2 "update public.questions set status='live', answer='3, 2, 1' where id='$Q'"
+ok  "second teacher approves"            authenticated $ADM2 "update public.questions set status='live' where id='$Q'"
+eq  "checker and time recorded" "live $ADM2 1" authenticated $ADM "select status || ' ' || checker_id || ' ' || (checked_at is not null)::int from public.questions where id='$Q'"
+ok  "edit a live question"               authenticated $ADM "update public.questions set body='Put 3, 1, 2 in order' where id='$Q'"
+eq  "edit sends it back to draft" "draft 1" authenticated $ADM "select status || ' ' || (checker_id is null)::int from public.questions where id='$Q'"
+bad "author cannot be changed"           authenticated $ADM "update public.questions set author_id='$ADM2' where id='$Q'"
+ok  "teacher drafts an explanation"      authenticated $ADM2 "insert into public.content_items (topic_id, stage_code, kind, body) values ($TOPIC, 'gcse', 'explanation_first', 'Compare digits from the left')"
+ok  "submit explanation"                 authenticated $ADM2 "update public.content_items set status='in_review' where kind='explanation_first'"
+ok  "other teacher approves explanation" authenticated $ADM "update public.content_items set status='live' where kind='explanation_first'"
+ok  "retire it"                          authenticated $ADM "update public.content_items set status='retired' where kind='explanation_first'"
+eq  "retired keeps checker" "$ADM"       authenticated $ADM "select checker_id from public.content_items where kind='explanation_first'"
+ok  "second topic"                       authenticated $ADM "insert into public.topics (course_id, stage_code, spec_ref, title) values ($COURSE, 'gcse', 'N2', 'Fractions')"
+ok  "N2 needs N1"                        authenticated $ADM "insert into public.topic_prerequisites select (select id from public.topics where spec_ref='N2'), $TOPIC"
+bad "no circular prerequisites"          authenticated $ADM "insert into public.topic_prerequisites select $TOPIC, (select id from public.topics where spec_ref='N2')"
+eq  "completeness view counts live" "1"  authenticated $ADM "select questions from public.topic_completeness where topic_id=$TOPIC"
+eq  "child sees no content counts" "0"  authenticated $C1 "select coalesce(sum(questions),0) from public.topic_completeness"
 
 # --- lessons, transcripts, flags ----------------------------------------------
 ok  "server writes lesson"  service_role - "insert into public.lessons (id, learner_id, stage_code, status) values ('77777777-7777-7777-7777-777777777777', '$L1', 'gcse', 'completed'); insert into public.lesson_turns (lesson_id, seq, speaker, text) values ('77777777-7777-7777-7777-777777777777', 1, 'tutor', 'Hello')"

@@ -3,9 +3,19 @@ import type { ComponentProps, ReactNode } from "react";
 
 // Calm, clear, high contrast, large tap targets. Mobile first.
 
-export function Page({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
+export function Page({
+  title,
+  intro,
+  wide = false,
+  children,
+}: {
+  title: string;
+  intro?: ReactNode;
+  wide?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <main className="mx-auto w-full max-w-md flex-1 px-5 py-8">
+    <main className={`mx-auto w-full flex-1 px-5 py-8 ${wide ? "max-w-3xl" : "max-w-md"}`}>
       <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
       {intro && <div className="mt-2 text-base text-slate-700">{intro}</div>}
       <div className="mt-6 space-y-5">{children}</div>
@@ -33,6 +43,26 @@ export function Input(props: ComponentProps<"input">) {
 
 export function Select(props: ComponentProps<"select">) {
   return <select {...props} className={inputClass} />;
+}
+
+export function Textarea(props: ComponentProps<"textarea">) {
+  return <textarea rows={5} {...props} className={inputClass.replace("min-h-12", "min-h-24") + " py-2"} />;
+}
+
+const STATUS_LOOK: Record<string, string> = {
+  draft: "bg-slate-100 text-slate-800 border-slate-300",
+  in_review: "bg-amber-50 text-amber-900 border-amber-300",
+  live: "bg-emerald-50 text-emerald-900 border-emerald-300",
+  retired: "bg-slate-50 text-slate-500 border-slate-200",
+};
+const STATUS_TEXT: Record<string, string> = { draft: "Draft", in_review: "Awaiting check", live: "Live", retired: "Retired" };
+
+export function StatusBadge({ status }: { status: string }) {
+  return (
+    <span className={`inline-block rounded-full border px-2 py-0.5 text-sm font-medium ${STATUS_LOOK[status] ?? ""}`}>
+      {STATUS_TEXT[status] ?? status}
+    </span>
+  );
 }
 
 export function Checkbox({ label, ...props }: ComponentProps<"input"> & { label: ReactNode }) {
