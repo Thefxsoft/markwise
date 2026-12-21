@@ -219,6 +219,11 @@ Settings: `REVENUECAT_SECRET_KEY`, `REVENUECAT_WEBHOOK_AUTH`, `EXAM_SEASON_END`,
 - **Retention:** the scheduler deletes accounts 12 months after their subscription ended, or 12 months after sign-up if they never subscribed.
 - **Safeguarding records** are kept when data is deleted, with the learner and lesson links removed. Other flags are deleted with the learner. This is for the solicitor and safeguarding adviser to confirm.
 
+## Information website and break reminders
+
+- **Website.** The website is now an information site that sends families to the apps. Pages: `/`, `/how-it-works`, `/pricing` and `/safety`, plus the terms and privacy notices. The download buttons use `NEXT_PUBLIC_APP_STORE_URL` and `NEXT_PUBLIC_PLAY_STORE_URL`, and show "coming soon" until those are set. Teachers sign in from "Teacher login" in the footer to reach `/admin`. The older web learner and parent screens are still in the code but no longer linked.
+- **Break reminder.** The app counts continuous use. After the stage's `break_after_minutes` (45, or 20 for primary) it asks the learner to take a short break. Ten minutes away from the app counts as a break.
+
 ## Tests
 
 `npm test` runs the unit tests (maths, mastery, safeguarding rules, prompt, Claude adapter with a fake client).

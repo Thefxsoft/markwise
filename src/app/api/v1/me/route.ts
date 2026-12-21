@@ -21,7 +21,7 @@ export const GET = route("any", async ({ supabase, user, role }) => {
       supabase
         .from("learners")
         .select(
-          "id, first_name, stage_code, year_group, tutor_character, tutor_voice, tutor_name, tutor_characters(look), enrolments(id, is_active, tier, courses(name), diagnostics(status))",
+          "id, first_name, stage_code, year_group, tutor_character, tutor_voice, tutor_name, tutor_characters(look), stages(break_after_minutes), enrolments(id, is_active, tier, courses(name), diagnostics(status))",
         )
         .eq("auth_user_id", user.id)
         .single(),
@@ -74,6 +74,8 @@ export const GET = route("any", async ({ supabase, user, role }) => {
       nextLesson: next ? { id: next.id, startsAt: next.scheduled_for, minutes: next.duration_minutes } : null,
       // Adults manage their own schedule.
       canEditSchedule: role === "adult",
+      // Break prompt after this many minutes of continuous use (from the stage).
+      breakAfterMinutes: (me?.stages as unknown as { break_after_minutes: number } | null)?.break_after_minutes ?? 45,
       lessonsOn: !billing || !billing.enforced || billing.hasAccess,
       voiceMinutesLeft: billing ? (billing.enforced ? billing.voice.leftMinutes : null) : null,
       ...(role === "adult" && billing ? { billing, accountId: user.id } : {}),
